@@ -395,7 +395,7 @@
       if (!c || !templateFits(t, c)) state.selectedIds.delete(id);
     }
     // follow-up templates look for people who are due; introductions look for people never contacted
-    $("#r-due").value = t.stage >= 2 && t.stage <= 4 ? "followup" : "";
+    $("#r-due").value = t.stage >= 2 && t.stage <= 4 ? "followup" : t.stage === 5 ? "replied" : "";
     renderTemplatePicker();
     renderRecipients();
     if (autoOn()) autoRun({ scroll: true });
@@ -475,6 +475,7 @@
     return state.contacts.filter((c) => {
       if (skipSent && state.sentTpl?.[c.id]?.has(t.id)) return false;
       if (due === "never" && c.last_contacted_at) return false;
+      if (due === "replied" && c.status !== "replied") return false;
       if (due === "followup") {
         if (!c.last_contacted_at || ["replied", "meeting", "partner", "do_not_contact"].includes(c.status)) return false;
         if (Date.now() - new Date(c.last_contacted_at).getTime() < 5 * DAY) return false;
@@ -539,7 +540,9 @@
               [c.contact_name, [c.city, c.county].filter(Boolean).join(", "),
                 isWA() ? (waNumber(c) ? "WhatsApp " + prettyPhone(waNumber(c)) : "no phone") : c.email || (c.phone ? `no email · call ${c.phone}` : "no email")].filter(Boolean).join(" · ")),
           ),
-          el("span", { class: "status " + c.status }, STATUS_LABEL[c.status] || c.status),
+          el("div", { class: "r-side" },
+            el("span", { class: "status " + c.status }, STATUS_LABEL[c.status] || c.status),
+            c.status === "in_sequence" ? replyButton(c) : null),
         ),
       );
     }
@@ -758,6 +761,20 @@
     return "ok";
   }
 
+  // Quick status change (e.g. Mark replied) from anywhere in the app
+  async function setStatus(c, status) {
+    const { error } = await sb.from("outreach_contacts").update({ status }).eq("id", c.id);
+    if (error) return toast(error.message, true);
+    c.status = status;
+    toast(`${c.facility}: ${STATUS_LABEL[status]}${status === "replied" ? " – pick an \"After a reply\" template to answer everyone who replied in one go." : ""}`);
+    renderRecipients(); renderContacts(); renderLog();
+  }
+  function replyButton(c) {
+    if (c.status === "replied") return el("span", { class: "status replied" }, "Replied ✓");
+    return el("button", { type: "button", class: "btn ghost small reply-btn", title: "They answered – mark as replied",
+      onclick: (e) => { e.preventDefault(); e.stopPropagation(); setStatus(c, "replied"); } }, "✓ Mark replied");
+  }
+
   async function logSend(d) {
     const c = d.contact;
     const { error } = await sb.from("outreach_email_log").insert({
@@ -906,7 +923,9 @@
         el("td", { class: "small" }, waNumber(c)
           ? el("a", { href: `https://web.whatsapp.com/send?phone=${waNumber(c)}`, target: "caredesk-whatsapp", class: "wa-link", title: c.phone }, "● " + prettyPhone(waNumber(c)))
           : el("span", { class: "muted" }, c.phone || "—")),
-        el("td", {}, el("span", { class: "status " + c.status }, STATUS_LABEL[c.status])),
+        el("td", {}, el("select", { class: "status-select status " + c.status, title: "Change status",
+          onchange: (e) => setStatus(c, e.target.value) },
+          ...Object.entries(STATUS_LABEL).map(([k, v]) => el("option", { value: k, selected: k === c.status }, v)))),
         el("td", { class: "small" }, fmtDate(c.last_contacted_at)),
         el("td", {}, el("button", { class: "btn ghost small", onclick: () => openContact(c) }, "Edit")),
       ));
@@ -1023,20 +1042,22 @@
   async function renderLog() {
     const { data, error } = await sb
       .from("outreach_email_log")
-      .select("opened_at, to_email, subject, contacts(facility), templates(code, name)")
+      .select("opened_at, to_email, subject, channel, contact_id, outreach_contacts(facility), outreach_templates(code, name)")
       .order("opened_at", { ascending: false })
       .limit(300);
     const body = $("#log-rows");
     body.replaceChildren();
-    if (error) return body.append(el("tr", {}, el("td", { colspan: 5 }, error.message)));
-    if (!data.length) return body.append(el("tr", {}, el("td", { colspan: 5, class: "muted" }, "Nothing sent yet.")));
+    if (error) return body.append(el("tr", {}, el("td", { colspan: 6 }, error.message)));
+    if (!data.length) return body.append(el("tr", {}, el("td", { colspan: 6, class: "muted" }, "Nothing sent yet.")));
     for (const r of data) {
+      const c = state.contacts.find((x) => x.id === r.contact_id);
       body.append(el("tr", {},
         el("td", { class: "small" }, fmtDate(r.opened_at)),
-        el("td", {}, r.contacts?.facility || "—"),
-        el("td", {}, r.to_email),
-        el("td", {}, r.templates ? `${r.templates.code || ""} ${r.templates.name}` : "—"),
-        el("td", {}, r.subject),
+        el("td", {}, r.outreach_contacts?.facility || "—"),
+        el("td", {}, (r.channel === "whatsapp" ? "WhatsApp " : "") + r.to_email),
+        el("td", {}, r.outreach_templates ? `${r.outreach_templates.code || ""} ${r.outreach_templates.name}` : "—"),
+        el("td", {}, r.channel === "whatsapp" ? "—" : r.subject),
+        el("td", {}, c ? replyButton(c) : ""),
       ));
     }
   }

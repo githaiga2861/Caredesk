@@ -107,6 +107,7 @@
                 <option value="">Anyone</option>
                 <option value="never">Never contacted</option>
                 <option value="followup">Due for follow-up (5+ days, no reply)</option>
+                <option value="replied">Replied – waiting for my answer</option>
               </select>
               <label class="check"><input type="checkbox" id="r-skip-sent" checked /> Skip anyone who already got this template</label>
             </div>
@@ -259,7 +260,7 @@
           <h2>Sent log <span class="muted small">(emails opened in Gmail from this app)</span></h2>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>When</th><th>Facility</th><th>To</th><th>Template</th><th>Subject</th></tr></thead>
+              <thead><tr><th>When</th><th>Facility</th><th>To</th><th>Template</th><th>Subject</th><th></th></tr></thead>
               <tbody id="log-rows"></tbody>
             </table>
           </div>

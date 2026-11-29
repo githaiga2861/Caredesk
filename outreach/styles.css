@@ -239,3 +239,8 @@ kbd { font: 12px monospace; background: #fff; border: 1px solid var(--line); bor
 body.mode-wa .script-help { display: none; }
 #send-all-email:disabled { opacity: .7; cursor: progress; }
 .drafts-head .paste-toggle input { width: 16px; height: 16px; flex: none; margin: 0; }
+
+/* quick status */
+.r-side { display: grid; gap: 6px; justify-items: end; }
+.reply-btn { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+.status-select { width: auto; padding: 4px 8px; font-size: 12px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; }
