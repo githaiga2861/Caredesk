@@ -282,297 +282,344 @@ where not exists (select 1 from public.outreach_contacts);
 delete from public.outreach_contacts where coalesce(trim(email), '') = '';
 
 
--- ---------- Email templates ----------
--- One introduction per facility type for each list, plus follow-ups.
+-- ---------- Email & WhatsApp templates (v3) ----------
+-- Every message opens with a Washington-time greeting ({greeting} = Good morning / afternoon / evening).
 --   list = 'upgrade'  → facilities with a business email (they probably have a website)
 --   list = 'new'      → facilities with Gmail/Yahoo… (they probably don't)
 --   list = null       → works for both
--- Placeholders filled automatically: {first_name} {facility} {city} {portfolio_link} {whatsapp} {whatsapp_link} {signature} {previous_subject}
--- Anything else in {braces} becomes a fill-in box before sending (e.g. {day_option_1}).
 alter table public.outreach_templates add column if not exists list text;
+alter table public.outreach_templates add column if not exists channel text not null default 'email';
+alter table public.outreach_email_log add column if not exists channel text not null default 'email';
 
--- replace the older built-in templates with this set
-delete from public.outreach_templates where code in ('1A','1B','2A','3A','4A','5A','5B','QP1','U1','U2','U3');
+-- older built-in templates replaced by this set
+delete from public.outreach_templates where code in ('1A','1B','2A','3A','4A','5A','5B','QP1','U1','U2','U3','WA-NW-HOSP-OLD');
 
-insert into public.outreach_templates (code, name, stage, categories, list, subject, body, sort_order) values
-('UP-HOSP', 'Website upgrade · Hospital — Introduction', 1, '{hospital}', 'upgrade',
-$q$Upgrading {facility}'s website$q$,
-$q$Hi {first_name},
+insert into public.outreach_templates (code, name, stage, categories, list, channel, subject, body, sort_order) values
+('UP-AFH', 'Website upgrade · Adult family home — Introduction', 1, '{afh}', 'upgrade', 'email',
+$q$A fresh look for {facility} (and less paperwork)$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+My name is Joseph. I work with adult family homes around Washington, and I help homes like {facility} turn a website that simply exists into one that brings in calls from families and case managers.
 
-Since {facility} already has a website, I'm not suggesting starting over. For discharge and case-management teams, an upgrade usually means a cleaner post-acute partner directory, discharge resources that work on a phone, and a referral intake form that routes straight to the right inbox.
+Here's what an upgrade could look like for you:
 
-I've built referral-ready websites and management systems for home care and home health agencies that hospitals in Washington discharge to. Click my {portfolio_link} to see the live work.
+• A warm, modern website that reads beautifully on a phone, with a "Schedule a tour" button that lands straight in your inbox
+• A simple care app for resident records, progress notes, MAR and caregiver credentials, on your caregivers' phones and your office desktop
+• Matching brochures and business cards for tours and hospital visits
 
-If you'd like, I'll review your current website for free and send you three specific upgrades for {facility}. Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+I built the website for Harmony Living House in Chehalis and the systems Golden Years Home Health runs on every day. Click my {portfolio_link} to see them live.
 
-Best regards,
+Can I send you a free three-point review of your current site? Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+
+Warmly,
 
 {signature}
 $q$, 1),
 
-('UP-SNF', 'Website upgrade · Skilled nursing — Introduction', 1, '{snf}', 'upgrade',
-$q$Upgrading {facility}'s website$q$,
-$q$Hi {first_name},
+('UP-MC', 'Website upgrade · Memory care / Assisted living — Introduction', 1, '{memory_care}', 'upgrade', 'email',
+$q$More families saying yes to a tour at {facility}$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+Choosing memory care is one of the hardest decisions a family makes, and it almost always starts on a phone, late at night, on a website. I'm Joseph, and I design websites and apps that make that first visit feel as warm as walking through your front door.
 
-Since {facility} already has a website, I'm not suggesting starting over. For admissions teams, an upgrade usually means a faster admissions page, an online referral form discharge planners can send in two minutes, a virtual tour, and simple tools for staff credentials and census.
+For {facility}, an upgrade could include:
 
-I've built websites and management systems for skilled home health and home care agencies, including scheduling, GPS clock-in and invoicing. Click my {portfolio_link} to see the live work.
+• Real photos, clear care levels and a page that answers the questions families are afraid to ask
+• Online tour booking and a waitlist form that go straight to your team
+• A family-update app, on phone and desktop, so loved ones feel close between visits
+• Brochures, rack cards and business cards that match the new look
 
-If you'd like, I'll review your current website for free and send you three specific upgrades for {facility}. Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see recent work for care providers in Washington.
 
-Best regards,
+Could I send you a free review of your current site with three specific ideas? Just reply "yes".
+
+Warmly,
 
 {signature}
 $q$, 2),
 
-('UP-REHAB', 'Website upgrade · Rehab — Introduction', 1, '{rehab}', 'upgrade',
-$q$Upgrading {facility}'s website$q$,
-$q$Hi {first_name},
+('UP-SNF', 'Website upgrade · Skilled nursing — Introduction', 1, '{snf}', 'upgrade', 'email',
+$q$Making {facility} the easiest place to refer to$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+Discharge planners are juggling a dozen calls at once, and the facilities that win their referrals are the ones that are easiest to send to. I'm Joseph, and I build websites and apps that make {facility} that easy.
 
-Since {facility} already has a website, I'm not suggesting starting over. For admissions and liaison teams, an upgrade usually means a sharper admissions page for discharge planners, therapy and outcomes pages that build trust, and an online referral form that lands straight in your inbox.
+An upgrade could include:
 
-I've built referral-ready websites and care systems for post-acute and home health providers in Washington. Click my {portfolio_link} to see the live work.
+• An admissions page that answers "can you take this patient?" at a glance
+• A two-minute online referral form that lands in your admissions inbox, day or night
+• Apps for staff scheduling and credential tracking that work on phones and office desktops
+• Clean, printable brochures and liaison cards for hospital visits
 
-If you'd like, I'll review your current website for free and send you three specific upgrades for {facility}. Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+I built the scheduling, GPS clock-in and invoicing system Golden Years Home Care runs on every day. Click my {portfolio_link} to see it.
 
-Best regards,
+Worth a free review of your current site? Reply "yes" and I'll send three specific improvements.
+
+Warmly,
 
 {signature}
 $q$, 3),
 
-('UP-MC', 'Website upgrade · Memory care / Assisted living — Introduction', 1, '{memory_care}', 'upgrade',
-$q$Upgrading {facility}'s website$q$,
-$q$Hi {first_name},
+('UP-REHAB', 'Website upgrade · Rehab — Introduction', 1, '{rehab}', 'upgrade', 'email',
+$q$Show discharge planners what {facility} does best$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+Rehab teams do remarkable work, but most websites hide it behind a generic photo and a phone number. I'm Joseph, and I help facilities like {facility} put their strengths where referral partners can see them.
 
-Since {facility} already has a website, I'm not suggesting starting over. For community relations teams, an upgrade usually means a warmer, more modern website with real photos, online tour booking, a waitlist form that comes straight to your inbox, and pages families can read on a phone.
+An upgrade could include:
 
-I recently built the website for Harmony Living House in Chehalis and the sites and systems for Golden Years Home Care and Home Health. Click my {portfolio_link} to see the live work.
+• Therapy and outcomes pages that build trust with hospitals and families
+• A fast online referral form that lands straight in your admissions inbox
+• A simple app for schedules, notes or staff credentials, on phone and desktop
+• Liaison cards and brochures that match your new look
 
-If you'd like, I'll review your current website for free and send you three specific upgrades for {facility}. Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see recent work for care providers in Washington.
 
-Best regards,
+Could I send you a free three-point review of your current site? Just reply "yes".
+
+Warmly,
 
 {signature}
 $q$, 4),
 
-('UP-AFH', 'Website upgrade · Adult family home — Introduction', 1, '{afh}', 'upgrade',
-$q$Upgrading {facility}'s website$q$,
-$q$Hi {first_name},
+('UP-HOSP', 'Website upgrade · Hospital — Introduction', 1, '{hospital}', 'upgrade', 'email',
+$q$A smoother handoff from {facility} to home$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+Every safe discharge depends on how quickly your team can find the right post-acute partner. I'm Joseph, and I build web tools and apps that make that handoff smoother.
 
-Since {facility} already has a website, I'm not suggesting starting over. For owners and providers, an upgrade usually means a refreshed website that brings in enquiries, plus a care system for resident records, progress notes, vitals, medications, incident reports and caregiver credentials with DSHS-style printable forms.
+For {facility}'s case management team, that could mean:
 
-I built the website for Harmony Living House, an adult family home in Chehalis, and the RN delegation system Golden Years Home Health uses. Click my {portfolio_link} to see the live work.
+• A post-acute partner directory your staff can search and update themselves
+• Discharge resource pages families can actually read on a phone
+• Referral intake forms that route to the right inbox
+• Clear, printable patient handouts and partner guides
 
-If you'd like, I'll review your current website for free and send you three specific upgrades for {facility}. Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see the systems I've built for Washington care providers.
 
-Best regards,
+Would a short call be useful? Reply here or message me on {whatsapp_link} at {whatsapp}.
+
+Warmly,
 
 {signature}
 $q$, 5),
 
-('UP-ANY', 'Website upgrade · Any business / individual — Introduction', 1, '{}', 'upgrade',
-$q$Upgrading {facility}'s website$q$,
-$q$Hi {first_name},
+('UP-ANY', 'Website upgrade · Any business / individual — Introduction', 1, '{}', 'upgrade', 'email',
+$q$A sharper online presence for {facility}$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+I'm Joseph, a web designer and app builder working remotely with businesses across the US. I help good businesses look as good online as they are in person.
 
-Since {facility} already has a website, I'm not suggesting starting over. For you, an upgrade usually means a faster, more modern website that turns visitors into enquiries, with simple forms, clear pages and easy editing.
+For {facility}, that could mean:
 
-My clients include care providers in Washington State, a luxury safari company and a tax services firm. Click my {portfolio_link} to see the live work.
+• A faster, more modern website that turns visitors into enquiries
+• A custom app for bookings, records or staff, on phone and desktop
+• Business cards, brochures and flyers designed to match
 
-If you'd like, I'll review your current website for free and send you three specific upgrades for {facility}. Just reply "yes", or message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see my recent work.
 
-Best regards,
+Can I send you a free review of your current site with three quick wins? Just reply "yes".
+
+Warmly,
 
 {signature}
 $q$, 6),
 
-('NW-HOSP', 'New website · Hospital — Introduction', 1, '{hospital}', 'new',
-$q$A modern website for {facility}$q$,
-$q$Hi {first_name},
+('NW-AFH', 'New website · Adult family home — Introduction', 1, '{afh}', 'new', 'email',
+$q$Helping families in {city} find {facility}$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+When a family needs an adult family home, they usually search from a phone, often in a hospital hallway, and they call the homes they can find. I'm Joseph, and I make sure homes like {facility} are one of them.
 
-I'd love to help {facility} get a professional online home. For discharge and case-management teams, that usually means a clear post-acute partner directory, discharge resource pages families can actually find, and a referral intake form your staff can keep up to date without IT tickets.
+Here's what I build for AFHs:
 
-I've built referral-ready websites and management systems for home care and home health agencies that hospitals in Washington discharge to. Click my {portfolio_link} to see the live work.
+• A warm, professional website with your photos, your story and a "Schedule a tour" button
+• A simple care app for resident records, progress notes, MAR and caregiver credentials, on phone and desktop
+• Brochures and business cards that match, ready for tours and case managers
 
-Would you be open to a 15-minute call on Pacific time to talk it through? If it's easier, message me on {whatsapp_link} at {whatsapp}.
+I built the website for Harmony Living House in Chehalis and the RN system Golden Years Home Health uses every day. Click my {portfolio_link} to see them.
 
-Best regards,
+Would a 10-minute call this week be worth it? Reply here or message me on {whatsapp_link} at {whatsapp}.
+
+Warmly,
 
 {signature}
 $q$, 7),
 
-('NW-SNF', 'New website · Skilled nursing — Introduction', 1, '{snf}', 'new',
-$q$A modern website for {facility}$q$,
-$q$Hi {first_name},
+('NW-MC', 'New website · Memory care / Assisted living — Introduction', 1, '{memory_care}', 'new', 'email',
+$q$A warm online front door for {facility}$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+Families looking for memory care want to feel something before they ever visit: that their loved one will be safe, known and cared for. I'm Joseph, and I design websites that give them that feeling.
 
-I'd love to help {facility} get a professional online home. For admissions teams, that usually means a clear admissions page, an online referral form that lands straight in your inbox, a virtual tour, and a simple tracker for staff credentials and trainings.
+For {facility}, I'd build:
 
-I've built websites and management systems for skilled home health and home care agencies, including scheduling, GPS clock-in and invoicing. Click my {portfolio_link} to see the live work.
+• A warm, photo-led website families can read easily on a phone
+• Online tour booking and a waitlist form that come straight to your team
+• An optional app for family updates or staff records, on phone and desktop
+• Brochures and business cards to match
 
-Would you be open to a 15-minute call on Pacific time to talk it through? If it's easier, message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see recent work for care providers in Washington.
 
-Best regards,
+Would you be open to a 10-minute call this week?
+
+Warmly,
 
 {signature}
 $q$, 8),
 
-('NW-REHAB', 'New website · Rehab — Introduction', 1, '{rehab}', 'new',
-$q$A modern website for {facility}$q$,
-$q$Hi {first_name},
+('NW-SNF', 'New website · Skilled nursing — Introduction', 1, '{snf}', 'new', 'email',
+$q$Making referrals to {facility} effortless$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+I'm Joseph, and I build websites and apps for skilled nursing teams. The goal is simple: when a discharge planner needs a bed, {facility} is the easiest place to send.
 
-I'd love to help {facility} get a professional online home. For admissions and liaison teams, that usually means a clear admissions page for discharge planners, therapy services families understand, outcomes you can be proud of, and an online referral form.
+That usually means:
 
-I've built referral-ready websites and care systems for post-acute and home health providers in Washington. Click my {portfolio_link} to see the live work.
+• A clear admissions page and a two-minute online referral form
+• Apps for staff scheduling and credential tracking, on phone and desktop
+• Liaison cards and brochures for hospital visits
 
-Would you be open to a 15-minute call on Pacific time to talk it through? If it's easier, message me on {whatsapp_link} at {whatsapp}.
+I built the scheduling, GPS clock-in and invoicing system Golden Years Home Care runs on. Click my {portfolio_link} to see it.
 
-Best regards,
+Could we find 10 minutes this week?
+
+Warmly,
 
 {signature}
 $q$, 9),
 
-('NW-MC', 'New website · Memory care / Assisted living — Introduction', 1, '{memory_care}', 'new',
-$q$A modern website for {facility}$q$,
-$q$Hi {first_name},
+('NW-REHAB', 'New website · Rehab — Introduction', 1, '{rehab}', 'new', 'email',
+$q$Putting {facility}'s outcomes online$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+I'm Joseph, and I build websites and apps for rehab and post-acute teams. Your outcomes are your best marketing, and a good website lets hospitals and families see them.
 
-I'd love to help {facility} get a professional online home. For community relations teams, that usually means a warm, family-friendly website with photos of your community, online tour booking, and a waitlist form that comes straight to your inbox.
+For {facility}, I'd build:
 
-I recently built the website for Harmony Living House in Chehalis and the sites and systems for Golden Years Home Care and Home Health. Click my {portfolio_link} to see the live work.
+• A clear site with your therapy services, outcomes and an online referral form
+• A simple app for schedules, notes or staff credentials, on phone and desktop
+• Liaison cards and brochures to match
 
-Would you be open to a 15-minute call on Pacific time to talk it through? If it's easier, message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see recent work for Washington care providers.
 
-Best regards,
+Would a short call this week be useful?
+
+Warmly,
 
 {signature}
 $q$, 10),
 
-('NW-AFH', 'New website · Adult family home — Introduction', 1, '{afh}', 'new',
-$q$A modern website for {facility}$q$,
-$q$Hi {first_name},
+('NW-HOSP', 'New website · Hospital — Introduction', 1, '{hospital}', 'new', 'email',
+$q$Web tools for {facility}'s discharge team$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+I'm Joseph, and I build web tools for case management and discharge teams: post-acute partner directories, discharge resource pages and referral intake forms your staff can keep current themselves, on phone and desktop.
 
-I'd love to help {facility} get a professional online home. For owners and providers, that usually means a professional website families can find on Google, plus a care system for resident records, progress notes, vitals, medications, incident reports and caregiver credentials that your staff can use from a phone.
+I also design clear, printable patient handouts and partner guides.
 
-I built the website for Harmony Living House, an adult family home in Chehalis, and the RN delegation system Golden Years Home Health uses. Click my {portfolio_link} to see the live work.
+Click my {portfolio_link} to see the systems I've built for Washington care providers.
 
-Would you be open to a 15-minute call on Pacific time to talk it through? If it's easier, message me on {whatsapp_link} at {whatsapp}.
+Would a short call be useful? Reply here or message me on {whatsapp_link} at {whatsapp}.
 
-Best regards,
+Warmly,
 
 {signature}
 $q$, 11),
 
-('NW-ANY', 'New website · Any business / individual — Introduction', 1, '{}', 'new',
-$q$A modern website for {facility}$q$,
-$q$Hi {first_name},
+('NW-ANY', 'New website · Any business / individual — Introduction', 1, '{}', 'new', 'email',
+$q$Getting {facility} online, beautifully$q$,
+$q${greeting} {first_name},
 
-My name is Joseph. I design premium websites and build data-driven systems, and I work remotely with clients across the US.
+I'm Joseph, a web designer and app builder working remotely with clients across the US. I help businesses get a premium online home that does real work: bringing in enquiries while you're busy doing what you do best.
 
-I'd love to help {facility} get a professional online home. For you, that usually means a premium website that clearly explains what you do, makes it effortless to contact you, and works beautifully on a phone.
+I can build:
 
-My clients include care providers in Washington State, a luxury safari company and a tax services firm. Click my {portfolio_link} to see the live work.
+• A modern website that looks great on every phone and desktop
+• A custom app for bookings, records or staff
+• Business cards, brochures and flyers to match
 
-Would you be open to a 15-minute call on Pacific time to talk it through? If it's easier, message me on {whatsapp_link} at {whatsapp}.
+Click my {portfolio_link} to see my recent work.
 
-Best regards,
+Would you be open to a 10-minute call this week?
+
+Warmly,
 
 {signature}
 $q$, 12),
 
-('UP-F1', 'Website upgrade · All — Follow-up: free review (day 5)', 2, '{}', 'upgrade',
+('UP-F1', 'Website upgrade · All — Follow-up: free review (day 5)', 2, '{}', 'upgrade', 'email',
 $q$Re: {previous_subject}$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
-Following up on my note about {facility}'s website. My free review is short and practical. I look at:
+Just following up on my note about {facility}'s website. My free review takes me about an hour and gives you a one-page summary covering:
 
 1. How the site looks and loads on a phone
-2. How easy it is to send a referral, book a tour or get in touch
+2. How easy it is to book a tour, send a referral or get in touch
 3. How clearly it explains what you offer and who you serve
 4. How it shows up when people in {city} search online
 
-You'd get a one-page summary with three upgrades I'd recommend, whether or not we work together. Just reply "yes".
+Three practical upgrades, yours to keep whether or not we work together. Just reply "yes".
 
-Examples of my work are on my {portfolio_link}.
+My work is on my {portfolio_link}.
 
-Best regards,
+Warmly,
 
 {signature}
 $q$, 13),
 
-('UP-F2', 'Website upgrade · All — Final follow-up (day 14)', 4, '{}', 'upgrade',
+('UP-F2', 'Website upgrade · All — Final follow-up (day 14)', 4, '{}', 'upgrade', 'email',
 $q$Closing the loop on {facility}'s website$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
-This will be my last note for now. If refreshing {facility}'s website, adding online forms or simplifying your records becomes a priority, I'd be glad to help, and the free review offer stands.
+This is my last note for now; I know how full your inbox gets.
+
+If refreshing {facility}'s website, adding online forms, building an app for your team or designing new brochures ever moves up the list, I'd be glad to help, and the free review offer stands.
 
 My work is on my {portfolio_link}, and the quickest way to reach me is {whatsapp_link}.
 
 Thank you for your time, and all the best to you and your team.
 
-Best regards,
+Warmly,
 
 {signature}
 $q$, 14),
 
-('NW-F1', 'New website · All — Follow-up: free homepage sketch (day 5)', 2, '{}', 'new',
+('NW-F1', 'New website · All — Follow-up: free homepage sketch (day 5)', 2, '{}', 'new', 'email',
 $q$Re: {previous_subject}$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
-Following up on my note from earlier this week. When families, partners or customers look you up online, three things usually decide whether they get in touch:
+Following up on my note from earlier this week, with an offer rather than a pitch.
 
-1. They can tell in a few seconds what you offer and who you serve.
-2. There's a simple way to send a referral, book a visit or ask a question.
-3. Everything works properly on a phone.
+I'd be glad to sketch a free homepage design for {facility}, so you can see exactly what families in {city} would find when they search for you. No cost, no obligation; just reply "yes" and I'll send it within three business days.
 
-If it helps, I'd be glad to sketch a free homepage design for {facility} so you can see what it could look like. There's no cost and no obligation; just reply "yes" and I'll send it within three business days.
+Click my {portfolio_link} to see the kind of work I do.
 
-Click my {portfolio_link} for examples of my work.
-
-Best regards,
+Warmly,
 
 {signature}
 $q$, 15),
 
-('NW-F2', 'New website · All — Final follow-up (day 14)', 4, '{}', 'new',
+('NW-F2', 'New website · All — Final follow-up (day 14)', 4, '{}', 'new', 'email',
 $q$Closing the loop$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
 I don't want to fill your inbox, so this will be my last note for now.
 
-If a website, online forms or a simpler way to manage records ever becomes a priority for {facility}, I'd be glad to help. Whenever you'd like a look at my work, click my {portfolio_link}.
+If a website, an app for your team or a fresh set of brochures and business cards ever becomes a priority for {facility}, I'd be glad to help. Whenever you'd like a look at my work, click my {portfolio_link}.
 
 Thank you for your time, and all the best.
 
-Best regards,
+Warmly,
 
 {signature}
 $q$, 16),
 
-('ALL-MEET', 'Both lists · All — Meeting offer (day 10)', 3, '{}', null,
+('ALL-MEET', 'Both lists · All — Meeting offer (day 10)', 3, '{}', null, 'email',
 $q$15 minutes this week?$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
-I'd love to show you what a modern website or a simple data-driven system could look like for {facility}. A short call is usually enough to see whether it's a fit.
+I'd love to show you what a modern website, a simple app or a fresh set of print materials could look like for {facility}. Fifteen minutes is usually enough to see whether it's a fit.
 
 Would either of these work (Pacific time)?
 • {day_option_1}
@@ -582,33 +629,33 @@ If neither suits, reply with a time that does, or message me on {whatsapp_link} 
 
 Click my {portfolio_link} to see recent projects.
 
-Best regards,
+Warmly,
 
 {signature}
 $q$, 17),
 
-('ALL-REPLY', 'Both lists · All — After a reply: next steps', 5, '{}', null,
+('ALL-REPLY', 'Both lists · All — After a reply: next steps', 5, '{}', null, 'email',
 $q$Re: {previous_subject}$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
-Thank you for getting back to me. I'm glad to help.
+Thank you for getting back to me. I'm really glad to help.
 
 To put together a clear proposal for {facility}, it would help to know:
 
 1. Do you have a website today? If so, what's the address?
-2. What matters most right now: more enquiries, easier admissions, or less paperwork for staff?
-3. Who else should be involved in the decision?
+2. What matters most right now: more enquiries, easier admissions, less paperwork, or new print materials?
+3. Would your team use an app mostly on phones, desktops, or both?
 
 We can cover this on a short call at {meeting_time} (Pacific time), or on {whatsapp_link} at {whatsapp}.
 
-Best regards,
+Warmly,
 
 {signature}
 $q$, 18),
 
-('ALL-PROP', 'Both lists · All — After a call: proposal follow-up', 5, '{}', null,
+('ALL-PROP', 'Both lists · All — After a call: proposal follow-up', 5, '{}', null, 'email',
 $q$Your proposal for {facility}$q$,
-$q$Hi {first_name},
+$q${greeting} {first_name},
 
 Thank you for your time today. As promised, here's a summary of what we discussed for {facility}:
 
@@ -618,141 +665,134 @@ I'll send the full proposal with the timeline and pricing by {proposal_date}. In
 
 If any questions come up, the quickest way to reach me is {whatsapp_link}.
 
-Best regards,
+Warmly,
 
 {signature}
-$q$, 19)
-on conflict (code) do update set name = excluded.name, stage = excluded.stage, categories = excluded.categories, list = excluded.list,
-  subject = excluded.subject, body = excluded.body, sort_order = excluded.sort_order;
-
-
--- ---------- WhatsApp templates (sent from WhatsApp Web) ----------
--- "Hi {facility}, Joseph here" + a short pitch with the portfolio link.
-alter table public.outreach_templates add column if not exists channel text not null default 'email';
-alter table public.outreach_email_log add column if not exists channel text not null default 'email';
-
-insert into public.outreach_templates (code, name, stage, categories, list, channel, subject, body, sort_order) values
-('WA-NW-AFH', 'WhatsApp · New website · Adult family home', 1, '{afh}', 'new', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
-
-I build websites and simple care systems for adult family homes: resident records, notes, meds and caregiver credentials in one place your staff can use from a phone.
-
-See my live work, including Harmony Living House in Chehalis:
-{portfolio_url}
-
-Would you be open to a quick chat this week?$q$, 101),
+$q$, 19),
 
 ('WA-UP-AFH', 'WhatsApp · Website upgrade · Adult family home', 1, '{afh}', 'upgrade', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+$q${greeting}, {facility}! Joseph here 👋
 
-I help adult family homes get more from their website: a modern, phone-friendly design, tour and enquiry forms that land straight in your inbox, and an optional care system for records, meds and staff credentials.
+I help adult family homes in Washington get more from their website: a warmer design, a "Schedule a tour" button that reaches you instantly, and an optional care app for notes, MAR and caregiver credentials, on phone or desktop.
 
-Here's my recent work:
+I also design brochures and business cards for tours. Here's my work 👇
 {portfolio_url}
 
-Can I send you a free review of your current site with 3 quick upgrades?$q$, 102),
+Can I send you a free 3-point review of your current site?$q$, 20),
 
-('WA-NW-MC', 'WhatsApp · New website · Memory care / Assisted living', 1, '{memory_care}', 'new', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+('WA-NW-AFH', 'WhatsApp · New website · Adult family home', 1, '{afh}', 'new', 'whatsapp', 'WhatsApp message',
+$q${greeting}, {facility}! Joseph here 👋
 
-I design premium websites for memory care and assisted living communities: warm pages families trust, online tour booking and a waitlist form that comes straight to you.
+Quick question: when a family in {city} searches for an adult family home tonight, will they find you?
 
-See my live work:
+I build warm websites for AFHs, plus simple care apps for resident records, notes, MAR and caregiver credentials that work on phone and desktop. Brochures and business cards too.
+
+Here's what I've built for homes like yours, including Harmony Living House 👇
 {portfolio_url}
 
-Would you be open to a quick chat this week?$q$, 103),
+Worth a 10-minute chat this week?$q$, 21),
 
 ('WA-UP-MC', 'WhatsApp · Website upgrade · Memory care / Assisted living', 1, '{memory_care}', 'upgrade', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+$q${greeting}, {facility}! Joseph here 👋
 
-I help memory care and assisted living communities refresh their websites: warmer design, real photos, online tour booking and waitlist forms that come straight to you, all easy to read on a phone.
+Families choosing memory care usually meet you on your website first. I help communities make that first visit feel warm: real photos, online tour booking, a waitlist that reaches you instantly, and family-update apps on phone or desktop.
 
-Here's my recent work:
+Matching brochures too. My work 👇
 {portfolio_url}
 
-Can I send you a free review of your current site with 3 quick upgrades?$q$, 104),
+Can I send you a free review of your current site with 3 ideas?$q$, 22),
 
-('WA-NW-SNF', 'WhatsApp · New website · Skilled nursing & rehab', 1, '{snf,rehab}', 'new', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+('WA-NW-MC', 'WhatsApp · New website · Memory care / Assisted living', 1, '{memory_care}', 'new', 'whatsapp', 'WhatsApp message',
+$q${greeting}, {facility}! Joseph here 👋
 
-I build websites and systems for skilled nursing and rehab teams: clear admissions pages, online referral forms discharge planners can send in two minutes, and simple staff credential tracking.
+I design warm, photo-led websites for memory care and assisted living communities, with online tour booking and a waitlist that comes straight to you. I also build apps for family updates or staff records, on phone and desktop, plus brochures to match.
 
-See my live work:
+See my live work 👇
 {portfolio_url}
 
-Would you be open to a quick chat this week?$q$, 105),
+Open to a quick chat this week?$q$, 23),
 
 ('WA-UP-SNF', 'WhatsApp · Website upgrade · Skilled nursing & rehab', 1, '{snf,rehab}', 'upgrade', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+$q${greeting}, {facility}! Joseph here 👋
 
-I help skilled nursing and rehab facilities upgrade their websites: faster admissions pages, online referral forms discharge planners can send in two minutes, and a virtual tour families can view on a phone.
+The facilities that win referrals are the easiest to send to. I help skilled nursing and rehab teams with a clearer admissions page, a 2-minute online referral form, and apps for scheduling and staff credentials on phone or desktop. Liaison cards and brochures too.
 
-Here's my recent work:
+My work 👇
 {portfolio_url}
 
-Can I send you a free review of your current site with 3 quick upgrades?$q$, 106),
+Can I send you a free review with 3 quick upgrades?$q$, 24),
 
-('WA-NW-HOSP', 'WhatsApp · New website · Hospital', 1, '{hospital}', 'new', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+('WA-NW-SNF', 'WhatsApp · New website · Skilled nursing & rehab', 1, '{snf,rehab}', 'new', 'whatsapp', 'WhatsApp message',
+$q${greeting}, {facility}! Joseph here 👋
 
-I build web tools for discharge and case-management teams: post-acute partner directories, discharge resource pages and referral intake forms your staff can update themselves.
+I build websites and apps for skilled nursing and rehab teams: admissions pages, 2-minute referral forms discharge planners love, and staff scheduling and credential apps that work on phone and desktop. I design liaison cards and brochures too.
 
-See my live work:
+See my live work 👇
 {portfolio_url}
 
-Would a quick chat be useful?$q$, 107),
+Open to a quick chat this week?$q$, 25),
 
 ('WA-UP-HOSP', 'WhatsApp · Website upgrade · Hospital', 1, '{hospital}', 'upgrade', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+$q${greeting}, {facility} team! Joseph here 👋
 
-I help discharge and case-management teams upgrade their web tools: a cleaner post-acute partner directory, discharge resources that work on a phone, and referral forms that route to the right inbox.
+I build web tools for discharge and case-management teams: a searchable post-acute partner directory, discharge pages families can read on a phone, and referral forms that route to the right inbox. Printable patient guides too.
 
-Here's my recent work:
+My work 👇
 {portfolio_url}
 
-Can I send you a free review with 3 quick upgrades?$q$, 108),
+Would a free review with 3 quick ideas be useful?$q$, 26),
 
-('WA-NW-ANY', 'WhatsApp · New website · Any business / individual', 1, '{}', 'new', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+('WA-NW-HOSP', 'WhatsApp · New website · Hospital', 1, '{hospital}', 'new', 'whatsapp', 'WhatsApp message',
+$q${greeting}, {facility} team! Joseph here 👋
 
-I design premium websites that clearly explain what you do, make it effortless to contact you and look great on a phone. I work remotely with clients across the US.
+I build simple web tools and apps for discharge teams: post-acute partner directories, discharge resource pages and referral intake forms your staff can update themselves, on phone or desktop.
 
-See my live work:
+See my live work 👇
 {portfolio_url}
 
-Would you be open to a quick chat this week?$q$, 109),
+Would a quick chat be useful?$q$, 27),
 
 ('WA-UP-ANY', 'WhatsApp · Website upgrade · Any business / individual', 1, '{}', 'upgrade', 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph here 👋
+$q${greeting}, {facility}! Joseph here 👋
 
-I help businesses turn their website into something faster, more modern and better at bringing in enquiries. I work remotely with clients across the US.
+I help businesses turn their website into something faster, sharper and better at bringing in enquiries. I also build custom apps for phone and desktop, and design business cards, brochures and flyers.
 
-Here's my recent work:
+Here's my recent work 👇
 {portfolio_url}
 
-Can I send you a free review of your current site with 3 quick upgrades?$q$, 110),
+Can I send you a free review with 3 quick wins?$q$, 28),
+
+('WA-NW-ANY', 'WhatsApp · New website · Any business / individual', 1, '{}', 'new', 'whatsapp', 'WhatsApp message',
+$q${greeting}, {facility}! Joseph here 👋
+
+I design premium websites, custom apps for phone and desktop, and print pieces like business cards and brochures, working remotely with clients across the US.
+
+See my live work 👇
+{portfolio_url}
+
+Would you be open to a quick chat this week?$q$, 29),
 
 ('WA-FOLLOW', 'WhatsApp · Both lists · Follow-up', 2, '{}', null, 'whatsapp', 'WhatsApp message',
-$q$Hi {facility}, Joseph again 🙂
+$q${greeting}, {facility}! Joseph again 🙂
 
-Just checking you saw my message about your website. My portfolio is here if you'd like a look:
-{portfolio_url}
+Just checking you saw my message. Whether it's a website, an app for your team, or fresh brochures and business cards, I'm happy to answer any questions right here.
 
-Happy to answer any questions right here on WhatsApp.$q$, 111),
+My work, in case it helps 👇
+{portfolio_url}$q$, 30),
 
 ('WA-THANKS', 'WhatsApp · Both lists · Thanks after a reply', 5, '{}', null, 'whatsapp', 'WhatsApp message',
 $q$Thank you, {facility}! 🙏
 
 To put together a clear proposal, could you tell me:
 1. Your current website (if any)
-2. What matters most: more enquiries, easier admissions or less paperwork
+2. What you need most: website, app, or print design
 3. A good time for a 15-minute call (Pacific time)
 
-– Joseph$q$, 112)
+– Joseph$q$, 31)
 on conflict (code) do update set name = excluded.name, stage = excluded.stage, categories = excluded.categories, list = excluded.list,
   channel = excluded.channel, subject = excluded.subject, body = excluded.body, sort_order = excluded.sort_order;
 
--- Check: 53 contacts and 31 templates (19 email + 12 WhatsApp)
+-- Check
 select (select count(*) from public.outreach_contacts) as contacts,
-       (select count(*) from public.outreach_templates) as templates,
-       (select count(*) from public.outreach_contacts where email is not null) as with_email;
+       (select count(*) from public.outreach_templates where channel = 'email') as email_templates,
+       (select count(*) from public.outreach_templates where channel = 'whatsapp') as whatsapp_templates;

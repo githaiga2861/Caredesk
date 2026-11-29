@@ -99,7 +99,7 @@
   const AUTO_FIELDS = new Set([
     "first_name", "contact_name", "facility", "city", "county", "sender_name", "sender_title",
     "direct_line", "client_noun", "category_line", "signature", "previous_subject", "image_link",
-    "portfolio_url", "portfolio_link", "whatsapp", "whatsapp_link", "whatsapp_url",
+    "portfolio_url", "portfolio_link", "whatsapp", "whatsapp_link", "whatsapp_url", "greeting", "day_part", "weekday",
   ]);
   const IMAGE_BUCKET = "outreach-images";
   const DEFAULT_IMAGE_CAPTION = "Here's a one-page overview of our services you can share with your team";
@@ -194,13 +194,28 @@
     return intro ? fill(intro.subject, contact) : `A website for ${contact.facility}`;
   }
 
+  // Time of day in Washington State (Pacific time), so greetings match the recipient's clock
+  function waClock() {
+    const now = new Date();
+    const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(now));
+    const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "long" }).format(now);
+    const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    return { hour, weekday, part, greeting: "Good " + part };
+  }
+  // "Sumner / Bonney Lake (+ King)" → "Sumner"
+  const cleanCity = (c) => (c.city || c.county || "your area").split(/\s*[\/(]|\s+\+/)[0].trim() || "your area";
+
   function autoValues(contact) {
     const s = state.settings;
+    const clock = waClock();
     return {
+      greeting: clock.greeting,
+      day_part: clock.part,
+      weekday: clock.weekday,
       first_name: firstName(contact),
       contact_name: contact.contact_name || TEAM_GREETING[contact.category],
       facility: contact.facility.replace(/\s*\([^)]*\)\s*$/, ""), // drop notes like "(2 homes)"
-      city: contact.city || contact.county || "your area",
+      city: cleanCity(contact),
       county: contact.county ? `${contact.county} County` : "",
       sender_name: s.sender_name || "",
       sender_title: s.sender_title || "",

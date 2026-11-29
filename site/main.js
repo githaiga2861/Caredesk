@@ -50,7 +50,7 @@
   $("#year").textContent = new Date().getFullYear();
 
   // ---------- rotating words in the hero
-  const words = ["care-management systems", "referral & booking flows", "data dashboards", "staff & billing tools"];
+  const words = ["care-management systems", "apps for phone & desktop", "brochures & business cards", "referral & booking flows", "data dashboards"];
   const rot = $("#rotator");
   if (!reduce) {
     let wi = 0;

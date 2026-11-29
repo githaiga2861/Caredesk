@@ -205,8 +205,8 @@ body.has-pointer .cursor-glow { opacity: 1; }
 
 /* ---------- services ---------- */
 .services { padding: 110px 0 30px; }
-.svc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.svc { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 26px; min-height: 260px; display: flex; flex-direction: column; transition: transform .4s var(--ease), background .4s, color .4s; }
+.svc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.svc { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 26px; min-height: 230px; display: flex; flex-direction: column; transition: transform .4s var(--ease), background .4s, color .4s; }
 .svc-n { color: var(--green); font-size: 13px; }
 .svc h3 { font-size: 21px; margin: auto 0 10px; font-weight: 800; padding-top: 40px; }
 .svc p { color: var(--muted); font-size: 15px; transition: color .4s; }
