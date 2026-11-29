@@ -210,3 +210,19 @@ dialog::backdrop { background: rgba(20, 20, 20, .4); }
 #open-selected:disabled { opacity: .5; cursor: not-allowed; }
 .paste-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
 .paste-toggle input, .draft-pick input { width: auto; }
+
+/* channel switch: Email / WhatsApp */
+.channel-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+.chan-btn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 9px 18px; font: 700 14px inherit; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); transition: all .15s; }
+.chan-btn:hover { border-color: var(--teal); color: var(--ink); }
+.chan-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.chan-btn.wa.active { background: #25d366; border-color: #25d366; color: #0b2e15; }
+.wa-dot { width: 10px; height: 10px; border-radius: 50%; background: #25d366; box-shadow: 0 0 0 3px rgba(37,211,102,.2); }
+.chan-btn.wa.active .wa-dot { background: #0b2e15; box-shadow: none; }
+body.mode-wa .email-only { display: none; }
+.btn.wa { background: #25d366; border-color: #25d366; color: #0b2e15; }
+body.mode-wa .tpl.active { border-color: #25d366; background: #ecfbf1; box-shadow: inset 4px 0 0 #25d366; }
+body.mode-wa .tpl.active strong::after { color: #128c3f; }
+.tpl-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.mode-wa .draft.opened header strong::after { content: "  ✓ opened in WhatsApp"; }
+a.wa-link { color: #128c3f; font-weight: 700; white-space: nowrap; }

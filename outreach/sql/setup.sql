@@ -625,7 +625,134 @@ $q$, 19)
 on conflict (code) do update set name = excluded.name, stage = excluded.stage, categories = excluded.categories, list = excluded.list,
   subject = excluded.subject, body = excluded.body, sort_order = excluded.sort_order;
 
--- Check: 53 contacts and 19 templates
+
+-- ---------- WhatsApp templates (sent from WhatsApp Web) ----------
+-- "Hi {facility}, Joseph here" + a short pitch with the portfolio link.
+alter table public.outreach_templates add column if not exists channel text not null default 'email';
+alter table public.outreach_email_log add column if not exists channel text not null default 'email';
+
+insert into public.outreach_templates (code, name, stage, categories, list, channel, subject, body, sort_order) values
+('WA-NW-AFH', 'WhatsApp · New website · Adult family home', 1, '{afh}', 'new', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I build websites and simple care systems for adult family homes: resident records, notes, meds and caregiver credentials in one place your staff can use from a phone.
+
+See my live work, including Harmony Living House in Chehalis:
+{portfolio_url}
+
+Would you be open to a quick chat this week?$q$, 101),
+
+('WA-UP-AFH', 'WhatsApp · Website upgrade · Adult family home', 1, '{afh}', 'upgrade', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I help adult family homes get more from their website: a modern, phone-friendly design, tour and enquiry forms that land straight in your inbox, and an optional care system for records, meds and staff credentials.
+
+Here's my recent work:
+{portfolio_url}
+
+Can I send you a free review of your current site with 3 quick upgrades?$q$, 102),
+
+('WA-NW-MC', 'WhatsApp · New website · Memory care / Assisted living', 1, '{memory_care}', 'new', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I design premium websites for memory care and assisted living communities: warm pages families trust, online tour booking and a waitlist form that comes straight to you.
+
+See my live work:
+{portfolio_url}
+
+Would you be open to a quick chat this week?$q$, 103),
+
+('WA-UP-MC', 'WhatsApp · Website upgrade · Memory care / Assisted living', 1, '{memory_care}', 'upgrade', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I help memory care and assisted living communities refresh their websites: warmer design, real photos, online tour booking and waitlist forms that come straight to you, all easy to read on a phone.
+
+Here's my recent work:
+{portfolio_url}
+
+Can I send you a free review of your current site with 3 quick upgrades?$q$, 104),
+
+('WA-NW-SNF', 'WhatsApp · New website · Skilled nursing & rehab', 1, '{snf,rehab}', 'new', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I build websites and systems for skilled nursing and rehab teams: clear admissions pages, online referral forms discharge planners can send in two minutes, and simple staff credential tracking.
+
+See my live work:
+{portfolio_url}
+
+Would you be open to a quick chat this week?$q$, 105),
+
+('WA-UP-SNF', 'WhatsApp · Website upgrade · Skilled nursing & rehab', 1, '{snf,rehab}', 'upgrade', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I help skilled nursing and rehab facilities upgrade their websites: faster admissions pages, online referral forms discharge planners can send in two minutes, and a virtual tour families can view on a phone.
+
+Here's my recent work:
+{portfolio_url}
+
+Can I send you a free review of your current site with 3 quick upgrades?$q$, 106),
+
+('WA-NW-HOSP', 'WhatsApp · New website · Hospital', 1, '{hospital}', 'new', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I build web tools for discharge and case-management teams: post-acute partner directories, discharge resource pages and referral intake forms your staff can update themselves.
+
+See my live work:
+{portfolio_url}
+
+Would a quick chat be useful?$q$, 107),
+
+('WA-UP-HOSP', 'WhatsApp · Website upgrade · Hospital', 1, '{hospital}', 'upgrade', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I help discharge and case-management teams upgrade their web tools: a cleaner post-acute partner directory, discharge resources that work on a phone, and referral forms that route to the right inbox.
+
+Here's my recent work:
+{portfolio_url}
+
+Can I send you a free review with 3 quick upgrades?$q$, 108),
+
+('WA-NW-ANY', 'WhatsApp · New website · Any business / individual', 1, '{}', 'new', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I design premium websites that clearly explain what you do, make it effortless to contact you and look great on a phone. I work remotely with clients across the US.
+
+See my live work:
+{portfolio_url}
+
+Would you be open to a quick chat this week?$q$, 109),
+
+('WA-UP-ANY', 'WhatsApp · Website upgrade · Any business / individual', 1, '{}', 'upgrade', 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph here 👋
+
+I help businesses turn their website into something faster, more modern and better at bringing in enquiries. I work remotely with clients across the US.
+
+Here's my recent work:
+{portfolio_url}
+
+Can I send you a free review of your current site with 3 quick upgrades?$q$, 110),
+
+('WA-FOLLOW', 'WhatsApp · Both lists · Follow-up', 2, '{}', null, 'whatsapp', 'WhatsApp message',
+$q$Hi {facility}, Joseph again 🙂
+
+Just checking you saw my message about your website. My portfolio is here if you'd like a look:
+{portfolio_url}
+
+Happy to answer any questions right here on WhatsApp.$q$, 111),
+
+('WA-THANKS', 'WhatsApp · Both lists · Thanks after a reply', 5, '{}', null, 'whatsapp', 'WhatsApp message',
+$q$Thank you, {facility}! 🙏
+
+To put together a clear proposal, could you tell me:
+1. Your current website (if any)
+2. What matters most: more enquiries, easier admissions or less paperwork
+3. A good time for a 15-minute call (Pacific time)
+
+– Joseph$q$, 112)
+on conflict (code) do update set name = excluded.name, stage = excluded.stage, categories = excluded.categories, list = excluded.list,
+  channel = excluded.channel, subject = excluded.subject, body = excluded.body, sort_order = excluded.sort_order;
+
+-- Check: 53 contacts and 31 templates (19 email + 12 WhatsApp)
 select (select count(*) from public.outreach_contacts) as contacts,
        (select count(*) from public.outreach_templates) as templates,
        (select count(*) from public.outreach_contacts where email is not null) as with_email;

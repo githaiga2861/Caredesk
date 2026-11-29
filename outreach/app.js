@@ -313,7 +313,33 @@
     $$(".tab").forEach((t) => show(t, t.id === "tab-" + b.dataset.tab));
   });
 
+  state.channel = localStorage.getItem("outreach_channel") === "whatsapp" ? "whatsapp" : "email";
+  function setChannel(ch) {
+    state.channel = ch;
+    try { localStorage.setItem("outreach_channel", ch); } catch {}
+    state.drafts = [];
+    state.pickerTab = null;
+    for (const id of [...state.selectedIds]) { const c = state.contacts.find((x) => x.id === id); if (!c || !sendable(c)) state.selectedIds.delete(id); }
+    show($("#drafts-section"), false);
+    renderChannel();
+    renderTemplatePicker();
+    renderRecipients();
+  }
+  function renderChannel() {
+    $$(".chan-btn").forEach((b) => b.classList.toggle("active", b.dataset.channel === chan()));
+    document.body.classList.toggle("mode-wa", isWA());
+    $("#generate").textContent = isWA() ? "3. Prepare WhatsApp messages →" : "3. Prepare personalized emails →";
+    $("#step4-hint").textContent = isWA()
+      ? "Each button opens WhatsApp Web with the number and message filled in – check it and press Enter. Messages open one at a time in the same tab."
+      : "Each button opens a Gmail tab with the recipient, subject and personalized email filled in – check it and press Send.";
+    $("#recipients-note").textContent = isWA()
+      ? "WhatsApp only works if that number has WhatsApp – most facility landlines don't. Cell numbers are used when we have them; you can edit any number before sending."
+      : 'Only facilities with an email address are listed. Contacts marked "Do not contact" can\'t be selected.';
+  }
+  $$(".chan-btn").forEach((b) => b.addEventListener("click", () => setChannel(b.dataset.channel)));
+
   function renderAll() {
+    renderChannel();
     renderTemplatePicker();
     renderCountyFilter();
     renderRecipients();
@@ -359,16 +385,18 @@
   function renderTemplatePicker() {
     const box = $("#template-list");
     box.replaceChildren();
-    if (!state.templates.length) return box.append(el("p", { class: "muted" }, "No templates yet. Run outreach/sql/setup.sql or add one in Templates."));
-    const sel = selectedTemplate();
+    if (!state.templates.some((t) => tplChan(t) === chan()))
+      return box.append(el("p", { class: "muted" }, isWA() ? "No WhatsApp templates yet. Run the latest outreach/sql/setup.sql in Supabase." : "No templates yet. Run outreach/sql/setup.sql or add one in Templates."));
+    let sel = selectedTemplate();
+    if (sel && tplChan(sel) !== chan()) { state.selectedTemplateId = null; sel = null; }
     if (!state.pickerTab) state.pickerTab = sel ? tplList(sel) : "upgrade";
     const tabs = el("div", { class: "tpl-tabs", role: "tablist" },
       ...TPL_TABS.map((tb) => el("button", {
         type: "button", role: "tab", class: "tpl-tab " + tb.key + (state.pickerTab === tb.key ? " active" : ""), title: tb.hint,
         onclick: () => { state.pickerTab = tb.key; renderTemplatePicker(); },
-      }, tb.label, el("span", { class: "count" }, String(state.templates.filter((t) => tplList(t) === tb.key).length)))));
+      }, tb.label, el("span", { class: "count" }, String(state.templates.filter((t) => tplChan(t) === chan() && tplList(t) === tb.key).length)))));
     box.append(tabs, el("p", { class: "muted small tpl-hint" }, TPL_TABS.find((x) => x.key === state.pickerTab).hint));
-    const items = state.templates.filter((t) => tplList(t) === state.pickerTab)
+    const items = state.templates.filter((t) => tplChan(t) === chan() && tplList(t) === state.pickerTab)
       .sort((a, b) => a.stage - b.stage
         || (a.categories.length ? CAT_ORDER.indexOf(a.categories[0]) : 99) - (b.categories.length ? CAT_ORDER.indexOf(b.categories[0]) : 99)
         || a.sort_order - b.sort_order);
@@ -382,7 +410,7 @@
       },
         el("span", { class: "tpl-top" }, el("span", { class: "tpl-cat" }, tplCatLabel(t)), el("span", { class: "tpl-fit" }, `${fits} recipient${fits === 1 ? "" : "s"}`)),
         el("strong", {}, t.name.replace(/^.*?—\s*/, "")),
-        el("span", { class: "muted small" }, (t.code ? t.code + " · " : "") + "Subject: " + t.subject),
+        el("span", { class: "muted small tpl-preview" }, (t.code ? t.code + " · " : "") + (tplChan(t) === "whatsapp" ? t.body.split("\n").filter(Boolean).slice(0, 2).join(" ").slice(0, 110) + "…" : "Subject: " + t.subject)),
       ));
     }
   }
@@ -417,7 +445,24 @@
     });
   }
 
-  const sendable = (c) => !!c.email && c.status !== "do_not_contact";
+  // ---- channel: email (Gmail) or WhatsApp (WhatsApp Web)
+  const chan = () => state.channel || "email";
+  const isWA = () => chan() === "whatsapp";
+  const tplChan = (t) => t.channel || "email";
+  // Phone → international digits for WhatsApp. Prefers a number marked cell/mobile; US 10-digit numbers get the 1 prefix.
+  function waNumber(c) {
+    const raw = (c.phone || "").trim();
+    if (!raw) return "";
+    const parts = raw.split(/[;,]/);
+    const pick = parts.find((p) => /cell|mobile|whats/i.test(p)) || parts[0];
+    const m = pick.match(/\+?\d[\d\s().-]{6,}\d/);
+    if (!m) return "";
+    let d = m[0].replace(/\D/g, "");
+    if (d.length === 10) d = "1" + d;
+    return d.length >= 11 ? d : "";
+  }
+  const prettyPhone = (d) => (d.length === 11 && d[0] === "1" ? `+1 (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : "+" + d);
+  const sendable = (c) => c.status !== "do_not_contact" && (isWA() ? !!waNumber(c) : !!c.email);
   const templateFits = (t, c) => (!t.list || listOf(c) === t.list) && (!t.categories.length || t.categories.includes(c.category));
 
   function renderRecipients() {
@@ -443,7 +488,8 @@
             el("div", {}, el("strong", {}, c.facility), " ", el("span", { class: "tag " + c.category }, CATEGORY_LABEL[c.category]),
               listTag(c)),
             el("div", { class: "muted small" },
-              [c.contact_name, [c.city, c.county].filter(Boolean).join(", "), c.email || (c.phone ? `no email · call ${c.phone}` : "no email")].filter(Boolean).join(" · ")),
+              [c.contact_name, [c.city, c.county].filter(Boolean).join(", "),
+                isWA() ? (waNumber(c) ? "WhatsApp " + prettyPhone(waNumber(c)) : "no phone") : c.email || (c.phone ? `no email · call ${c.phone}` : "no email")].filter(Boolean).join(" · ")),
           ),
           el("span", { class: "status " + c.status }, STATUS_LABEL[c.status] || c.status),
         ),
@@ -473,19 +519,20 @@
     const t = selectedTemplate();
     if (!t) return toast("Pick a template first.", true);
     const chosen = state.contacts.filter((c) => state.selectedIds.has(c.id) && sendable(c));
-    if (!chosen.length) return toast("Select at least one receiver with an email.", true);
+    if (!chosen.length) return toast(isWA() ? "Select at least one receiver with a phone number." : "Select at least one receiver with an email.", true);
 
     const mismatched = chosen.filter((c) => !templateFits(t, c));
     state.manualValues = {};
-    const img = state.images.find((x) => String(x.id) === $("#c-image").value) || null;
+    const img = isWA() ? null : state.images.find((x) => String(x.id) === $("#c-image").value) || null;
     state.draftImage = img;
     const body = img ? withImageLine(t.body, img) : t.body;
     const extra = img ? { image_link: img.url } : {};
     state.drafts = chosen.map((c) => ({
       contact: c,
       template: t,
-      to: c.email,
-      subject: fill(t.subject, c, extra),
+      channel: chan(),
+      to: isWA() ? "+" + waNumber(c) : c.email,
+      subject: isWA() ? "WhatsApp message" : fill(t.subject, c, extra),
       body: fill(body, c, extra),
       image: img,
       opened: false,
@@ -545,14 +592,15 @@
     box.replaceChildren();
     const openedCount = state.drafts.filter((d) => d.opened).length;
     $("#draft-count").textContent = `${openedCount} of ${state.drafts.length} opened`;
-    $("#sending-from").textContent = senderEmail()
-      ? `Opens in Gmail as ${senderEmail()}`
-      : "No sending account set – Gmail will use your default account. Set one in Settings.";
+    $("#sending-from").textContent = isWA()
+      ? ""
+      : senderEmail() ? `Opens in Gmail as ${senderEmail()}` : "No sending account set – Gmail will use your default account. Set one in Settings.";
 
     updateOpenSelected();
     state.drafts.forEach((d, i) => {
       const subj = el("input", { value: d.subject, oninput: (e) => { d.subject = e.target.value; refreshWarn(); } });
-      const to = el("input", { type: "email", value: d.to, oninput: (e) => (d.to = e.target.value.trim()) });
+      const wa = d.channel === "whatsapp";
+      const to = el("input", { type: wa ? "tel" : "email", value: d.to, oninput: (e) => (d.to = e.target.value.trim()) });
       const body = el("textarea", { rows: 14, oninput: (e) => { d.body = e.target.value; refreshWarn(); } });
       body.value = d.body;
       const warn = el("p", { class: "warn small" });
@@ -574,15 +622,16 @@
           ),
           el("span", { class: "muted small" }, `#${i + 1}`),
         ),
-        el("label", {}, "To", to),
-        el("label", {}, "Subject", subj),
-        el("label", {}, "Body", body),
+        el("label", {}, wa ? "WhatsApp number (with country code)" : "To", to),
+        wa ? null : el("label", {}, "Subject", subj),
+        el("label", {}, wa ? "Message" : "Body", body),
         warn,
         el("div", { class: "actions" },
-          el("button", { class: "btn ghost small", onclick: () => copyRichEmail(d).then(() => toast("Email copied with clickable links – paste it into Gmail with Ctrl+V.")).catch(() => copyDraft(d)) }, "Copy email"),
-          d.image ? el("button", { class: "btn ghost small", onclick: () => copyImage(d.image) }, "Copy image") : null,
+          wa ? el("button", { class: "btn ghost small", onclick: () => copyText(d.body, "Message copied.") }, "Copy message")
+            : el("button", { class: "btn ghost small", onclick: () => copyRichEmail(d).then(() => toast("Email copied with clickable links – paste it into Gmail with Ctrl+V.")).catch(() => copyDraft(d)) }, "Copy email"),
+          d.image && !wa ? el("button", { class: "btn ghost small", onclick: () => copyImage(d.image) }, "Copy image") : null,
           el("button", { class: "btn ghost small", onclick: () => { state.drafts.splice(i, 1); renderDrafts(); } }, "Remove"),
-          el("button", { class: "btn primary small", onclick: () => openDraft(d) }, d.opened ? "Opened ✓ · open again" : "Send ↗ (open in Gmail)"),
+          el("button", { class: "btn primary small" + (wa ? " wa" : ""), onclick: () => openDraft(d) }, d.opened ? "Opened ✓ · open again" : wa ? "Open in WhatsApp ↗" : "Send ↗ (open in Gmail)"),
         ),
       );
       box.append(card);
@@ -599,6 +648,11 @@
   }
 
   function draftProblems(d) {
+    if (d.channel === "whatsapp") {
+      if (d.to.replace(/\D/g, "").length < 11) return `Add the full WhatsApp number with country code for ${d.contact.facility} (e.g. +1 253 555 0100).`;
+      const m = placeholdersIn(d.body);
+      return m.length ? `Fill ${m.map((x) => `{${x}}`).join(", ")} for ${d.contact.facility} first.` : null;
+    }
     if (!d.to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.to)) return "This draft has no valid email address.";
     const m = placeholdersIn(d.subject + "\n" + d.body);
     if (m.length) return `Fill ${m.map((x) => `{${x}}`).join(", ")} for ${d.contact.facility} first.`;
@@ -611,6 +665,16 @@
     if (problem) {
       if (!silent) toast(problem, true);
       return "invalid";
+    }
+    if (d.channel === "whatsapp") {
+      // WhatsApp Web, reusing one named tab so only one WhatsApp session is open
+      const url = `https://web.whatsapp.com/send?phone=${d.to.replace(/\D/g, "")}&text=${encodeURIComponent(d.body)}`;
+      const w = window.open(url, "caredesk-whatsapp");
+      if (!w) return "blocked";
+      d.opened = true;
+      logSend(d);
+      renderDrafts();
+      return "ok";
     }
     const rich = pasteMode() && !silent;
     const url = gmailUrl(d.to, d.subject, rich ? "" : d.body);
@@ -632,16 +696,17 @@
     const c = d.contact;
     const { error } = await sb.from("outreach_email_log").insert({
       contact_id: c.id, template_id: d.template?.id ?? null, to_email: d.to, subject: d.subject, body: d.body,
+      ...(d.channel === "whatsapp" ? { channel: "whatsapp" } : {}),
       ...(d.image ? { image_url: d.image.url } : {}),
     });
-    if (error) return toast("Opened in Gmail, but logging failed: " + error.message, true);
+    if (error) return toast("Opened, but logging failed: " + error.message, true);
     const patch = { last_contacted_at: new Date().toISOString() };
     if (c.status === "not_contacted") patch.status = "in_sequence";
     await sb.from("outreach_contacts").update(patch).eq("id", c.id);
     Object.assign(c, patch);
-    const isIntro = d.template?.stage === 1;
+    const isIntro = d.template?.stage === 1 && d.channel !== "whatsapp";
     const prev = state.lastSubjectByContact[c.id];
-    if (isIntro || !prev || !prev.intro) state.lastSubjectByContact[c.id] = { subject: d.subject, intro: isIntro };
+    if (d.channel !== "whatsapp" && (isIntro || !prev || !prev.intro)) state.lastSubjectByContact[c.id] = { subject: d.subject, intro: isIntro };
     renderRecipients();
     renderContacts();
     renderLog();
@@ -651,11 +716,22 @@
 
   function updateOpenSelected() {
     const n = state.drafts.filter((d) => d.pick && !d.opened).length;
-    $("#open-selected").textContent = `Open selected (${n})`;
+    $("#open-selected").textContent = isWA() ? `Open next in WhatsApp (${n} left)` : `Open selected (${n})`;
     $("#open-selected").disabled = !n;
+    show($("#open-all"), !isWA());
+    show($(".paste-toggle"), !isWA());
   }
 
   function openMany(list) {
+    if (isWA()) {
+      // WhatsApp Web can only run in one tab, so messages go one at a time in the same tab
+      const next = list.find((d) => !d.opened);
+      if (!next) return toast("All selected messages have been opened.");
+      const r = openDraft(next);
+      if (r === "blocked") toast("Chrome blocked the WhatsApp tab – allow pop-ups for this site and click again.", true);
+      else if (r === "ok") toast(`Opened ${next.contact.facility} in WhatsApp Web – press Enter there to send, then come back for the next one.`);
+      return;
+    }
     const pending = list.filter((d) => !d.opened);
     if (!pending.length) return toast("Those emails have all been opened already.");
     if (pasteMode() && pending.length > 1)
@@ -683,7 +759,7 @@
     const body = $("#contact-rows");
     body.replaceChildren();
     const rows = state.contacts.filter((c) =>
-      !q || [c.facility, c.contact_name, c.city, c.county, c.email, c.category, c.campaign].join(" ").toLowerCase().includes(q))
+      !q || [c.facility, c.contact_name, c.city, c.county, c.email, c.phone, c.category, c.campaign].join(" ").toLowerCase().includes(q))
       .sort((a, b) => listOf(a).localeCompare(listOf(b)) || a.facility.localeCompare(b.facility));
     const up = state.contacts.filter((x) => listOf(x) === "upgrade").length;
     $("#contact-count").textContent = `${rows.length} of ${state.contacts.length} · ${up} website upgrade · ${state.contacts.length - up} new website`;
@@ -694,6 +770,9 @@
         el("td", {}, [c.city, c.county].filter(Boolean).join(", ")),
         el("td", {}, c.contact_name || "—"),
         el("td", {}, c.email || el("span", { class: "muted" }, "not published")),
+        el("td", { class: "small" }, waNumber(c)
+          ? el("a", { href: `https://web.whatsapp.com/send?phone=${waNumber(c)}`, target: "caredesk-whatsapp", class: "wa-link", title: c.phone }, "● " + prettyPhone(waNumber(c)))
+          : el("span", { class: "muted" }, c.phone || "—")),
         el("td", {}, el("span", { class: "status " + c.status }, STATUS_LABEL[c.status])),
         el("td", { class: "small" }, fmtDate(c.last_contacted_at)),
         el("td", {}, el("button", { class: "btn ghost small", onclick: () => openContact(c) }, "Edit")),
@@ -761,6 +840,7 @@
     $("#t-code").value = t?.code || "";
     $("#t-stage").value = t?.stage || 1;
     $("#t-list").value = t?.list || "";
+    $("#t-channel").value = t?.channel || "email";
     $("#t-order").value = t?.sort_order ?? (state.templates.length + 1) * 10;
     $("#t-name").value = t?.name || "";
     $("#t-subject").value = t?.subject || "";
@@ -778,6 +858,7 @@
       code: $("#t-code").value.trim() || null,
       stage: Number($("#t-stage").value),
       list: $("#t-list").value || null,
+      channel: $("#t-channel").value,
       sort_order: Number($("#t-order").value) || 0,
       name: $("#t-name").value.trim(),
       subject: $("#t-subject").value.trim(),

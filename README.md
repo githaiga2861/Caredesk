@@ -24,3 +24,6 @@ The outreach tables accept signed-in users only, because the master anon key shi
 
 ### Clickable "Portfolio" and "WhatsApp" links in emails
 Gmail compose links can only carry plain text. With **Clickable links** ticked (the default), "Open in Gmail" opens a new email with To and Subject filled in and copies the finished email to your clipboard. Click in the message box and press **Ctrl+V**: "Portfolio" and "WhatsApp" paste as clickable words, along with any shared image. Untick it to open several drafts at once as plain text, with full web addresses.
+
+### WhatsApp outreach
+At the top of Compose, switch **Send by** to **WhatsApp**. Pick a WhatsApp template ("Hi {facility}, Joseph here…"), select recipients, click **Prepare WhatsApp messages**, then **Open next in WhatsApp**. Each message opens in WhatsApp Web, reusing one tab, with the number and text filled in. Press Enter to send. Numbers come from each contact's phone: a number marked "cell" is used first, and US numbers get +1. A facility landline only works if that number is on WhatsApp.

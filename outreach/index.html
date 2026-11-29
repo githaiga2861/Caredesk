@@ -62,6 +62,11 @@
     <main>
       <!-- ---------- COMPOSE ---------- -->
       <section id="tab-compose" class="tab">
+        <div class="channel-bar" role="tablist" aria-label="Send by">
+          <span class="muted small">Send by</span>
+          <button type="button" class="chan-btn" data-channel="email">✉ Email (Gmail)</button>
+          <button type="button" class="chan-btn wa" data-channel="whatsapp"><span class="wa-dot"></span> WhatsApp (WhatsApp Web)</button>
+        </div>
         <div class="compose-grid">
           <aside class="panel">
             <h2>1. Pick a template</h2>
@@ -103,8 +108,8 @@
               <button id="r-clear" class="btn ghost small">Clear</button>
             </div>
             <div id="recipient-list" class="recipient-list"></div>
-            <p class="muted small">Only facilities with an email address are listed. Contacts marked "Do not contact" can't be selected.</p>
-            <div class="image-pick">
+            <p id="recipients-note" class="muted small">Only facilities with an email address are listed. Contacts marked "Do not contact" can't be selected.</p>
+            <div class="image-pick email-only">
               <label>Image to share (optional)
                 <select id="c-image"><option value="">No image</option></select>
               </label>
@@ -116,7 +121,7 @@
 
         <section id="drafts-section" class="panel hidden">
           <div class="drafts-head">
-            <div><h2>4. Send <span id="draft-count" class="pill"></span></h2><p class="muted small">Each button opens a Gmail tab with the recipient, subject and personalized email filled in – check it and press Send.</p><p id="sending-from" class="muted small"></p></div>
+            <div><h2>4. Send <span id="draft-count" class="pill"></span></h2><p id="step4-hint" class="muted small"></p><p id="sending-from" class="muted small"></p></div>
             <div class="actions">
               <label class="check paste-toggle" title="Off (recommended): each Gmail tab opens with To, Subject and the whole email filled in – you just press Send. On: the word 'Portfolio' becomes a clickable link, but you paste each email with Ctrl+V and can only open one at a time."><input type="checkbox" id="paste-mode" /> Clickable "Portfolio" word (paste with Ctrl+V)</label>
               <button id="pick-all" class="btn ghost small" type="button">Select / unselect all</button>
@@ -143,7 +148,7 @@
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Facility</th><th>Category</th><th>Location</th><th>Name</th><th>Email</th><th>Status</th><th>Last contacted</th><th></th></tr></thead>
+              <thead><tr><th>Facility</th><th>Category</th><th>Location</th><th>Name</th><th>Email</th><th>Phone / WhatsApp</th><th>Status</th><th>Last contacted</th><th></th></tr></thead>
               <tbody id="contact-rows"></tbody>
             </table>
           </div>
@@ -170,6 +175,12 @@
                     <option value="5">5 · After a reply</option>
                     <option value="6">★ Quick pitch</option>
                     <option value="7">★ Website upgrade</option>
+                  </select>
+                </label>
+                <label>Channel
+                  <select id="t-channel">
+                    <option value="email">✉ Email</option>
+                    <option value="whatsapp">WhatsApp</option>
                   </select>
                 </label>
                 <label>List
@@ -274,7 +285,7 @@
       </div>
       <div class="row">
         <label>Email <input id="f-email" type="email" required /></label>
-        <label>Phone <input id="f-phone" /></label>
+        <label>Phone (used for WhatsApp – put the cell first, or mark it "cell") <input id="f-phone" placeholder="253-555-0100 (cell)" /></label>
       </div>
       <label>Email note <input id="f-email_note" placeholder="e.g. general inbox" /></label>
       <label>Status
