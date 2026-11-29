@@ -27,3 +27,9 @@ Gmail compose links can only carry plain text. With **Clickable links** ticked (
 
 ### WhatsApp outreach
 At the top of Compose, switch **Send by** to **WhatsApp**. Pick a WhatsApp template ("Hi {facility}, Joseph here…"), select recipients, click **Prepare WhatsApp messages**, then **Open next in WhatsApp**. Each message opens in WhatsApp Web, reusing one tab, with the number and text filled in. Press Enter to send. Numbers come from each contact's phone: a number marked "cell" is used first, and US numbers get +1. A facility landline only works if that number is on WhatsApp.
+
+### Faster sending
+- **Auto mode** (on by default): clicking a template selects every facility it fits and prepares the messages. Changing any filter updates them instantly.
+- **Skip anyone who already got this template** and **Due for follow-up (5+ days, no reply)** keep you from double-sending and show who to follow up.
+- **One-click email:** set up `outreach/gmail-sender.gs` as a free Google Apps Script web app (steps are in Compose, step 4), paste its URL and secret word in Settings, then use **Send all now via Gmail**. It sends from your own Gmail with a clickable "Portfolio". Free Gmail allows about 100 a day.
+- **WhatsApp loop:** open a message, press Enter in WhatsApp, come back to the app tab, and the next message opens by itself. You can also press N. WhatsApp can't be bulk-sent for free without risking a ban, so each message still needs your Enter.

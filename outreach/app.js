@@ -260,7 +260,7 @@
       sb.from("outreach_contacts").select("*").order("facility"),
       sb.from("outreach_templates").select("*").order("stage").order("sort_order"),
       sb.from("outreach_settings").select("*"),
-      sb.from("outreach_email_log").select("contact_id, template_id, subject, opened_at").order("opened_at", { ascending: true }),
+      sb.from("outreach_email_log").select("contact_id, template_id, subject, opened_at, channel").order("opened_at", { ascending: true }),
     ]);
     for (const r of [c, t, s, l]) if (r.error) throw r.error;
     const im = await sb.from("outreach_images").select("*").order("created_at", { ascending: false });
@@ -275,7 +275,9 @@
     // Email 2 replies to the intro thread: remember the last intro (stage 1) subject per contact,
     // falling back to the last subject of any kind.
     const stageOf = Object.fromEntries(state.templates.map((x) => [x.id, x.stage]));
+    state.sentTpl = {};
     for (const row of l.data) {
+      (state.sentTpl[row.contact_id] ||= new Set()).add(row.template_id);
       const isIntro = stageOf[row.template_id] === 1;
       const prev = state.lastSubjectByContact[row.contact_id];
       if (isIntro || !prev || !prev.intro) state.lastSubjectByContact[row.contact_id] = { subject: row.subject, intro: isIntro };
@@ -392,9 +394,30 @@
       const c = state.contacts.find((x) => x.id === id);
       if (!c || !templateFits(t, c)) state.selectedIds.delete(id);
     }
+    // follow-up templates look for people who are due; introductions look for people never contacted
+    $("#r-due").value = t.stage >= 2 && t.stage <= 4 ? "followup" : "";
     renderTemplatePicker();
     renderRecipients();
-    $("#step2").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (autoOn()) autoRun({ scroll: true });
+    else $("#step2").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---- Auto mode: picking a template or changing a filter selects everyone shown and prepares the messages
+  const autoOn = () => $("#auto-mode").checked;
+  function autoRun({ scroll = false } = {}) {
+    const t = selectedTemplate();
+    if (!t) return;
+    state.selectedIds = new Set(filteredRecipients().filter(sendable).map((c) => c.id));
+    renderRecipients();
+    if (!state.selectedIds.size) {
+      state.drafts = [];
+      show($("#drafts-section"), false);
+      const skip = $("#r-skip-sent");
+      if (skip.checked) { skip.checked = false; const any = filteredRecipients().some(sendable); skip.checked = true;
+        if (any) return toast("Everyone matching these filters has already received this template. Untick \"Skip anyone who already got this template\" to send again.", true); }
+      return toast("No one matches these filters" + ($("#r-county").value ? " in this county" : "") + ". Try clearing a filter.", true);
+    }
+    generateDrafts({ scroll });
   }
 
   function renderTemplatePicker() {
@@ -446,7 +469,16 @@
     const campaign = $("#r-campaign").value;
     const t = selectedTemplate();
     const matchOnly = $("#r-match").checked && t;
+    const skipSent = $("#r-skip-sent").checked && t;
+    const due = $("#r-due").value;
+    const DAY = 86400000;
     return state.contacts.filter((c) => {
+      if (skipSent && state.sentTpl?.[c.id]?.has(t.id)) return false;
+      if (due === "never" && c.last_contacted_at) return false;
+      if (due === "followup") {
+        if (!c.last_contacted_at || ["replied", "meeting", "partner", "do_not_contact"].includes(c.status)) return false;
+        if (Date.now() - new Date(c.last_contacted_at).getTime() < 5 * DAY) return false;
+      }
       if (cat && c.category !== cat) return false;
       if (county && c.county !== county) return false;
       if (status && c.status !== status) return false;
@@ -497,6 +529,7 @@
             onchange: (e) => {
               e.target.checked ? state.selectedIds.add(c.id) : state.selectedIds.delete(c.id);
               updateSelectedCount();
+              if (autoOn() && selectedTemplate()) generateDrafts({ scroll: false, quiet: true });
             },
           }),
           el("div", { class: "r-main" },
@@ -518,8 +551,22 @@
     $("#selected-count").textContent = `${state.selectedIds.size} selected`;
   }
 
-  ["#r-search", "#r-category", "#r-county", "#r-status", "#r-campaign", "#r-match"].forEach((s) =>
-    $(s).addEventListener("input", renderRecipients));
+  let autoTimer = null;
+  ["#r-search", "#r-category", "#r-county", "#r-status", "#r-campaign", "#r-match", "#r-skip-sent", "#r-due"].forEach((s) =>
+    $(s).addEventListener("input", () => {
+      renderRecipients();
+      if (autoOn()) { clearTimeout(autoTimer); autoTimer = setTimeout(() => autoRun(), 250); }
+    }));
+  // remember the auto / skip choices
+  for (const id of ["auto-mode", "r-skip-sent"]) {
+    const saved = localStorage.getItem("outreach_" + id);
+    if (saved !== null) $("#" + id).checked = saved === "1";
+    $("#" + id).addEventListener("change", (e) => {
+      try { localStorage.setItem("outreach_" + id, e.target.checked ? "1" : "0"); } catch {}
+      if (id === "auto-mode") show($("#generate"), !e.target.checked);
+    });
+  }
+  show($("#generate"), !$("#auto-mode").checked);
   $("#r-select-all").addEventListener("click", () => {
     filteredRecipients().filter(sendable).forEach((c) => state.selectedIds.add(c.id));
     renderRecipients();
@@ -530,11 +577,15 @@
   });
 
   // ---------- generate drafts
-  $("#generate").addEventListener("click", () => {
+  $("#generate").addEventListener("click", () => generateDrafts({ scroll: true }));
+  function generateDrafts({ scroll = true, quiet = false } = {}) {
     const t = selectedTemplate();
     if (!t) return toast("Pick a template first.", true);
     const chosen = state.contacts.filter((c) => state.selectedIds.has(c.id) && sendable(c));
-    if (!chosen.length) return toast(isWA() ? "Select at least one receiver with a phone number." : "Select at least one receiver with an email.", true);
+    if (!chosen.length) {
+      state.drafts = []; show($("#drafts-section"), false);
+      return quiet ? null : toast(isWA() ? "Select at least one receiver with a phone number." : "Select at least one receiver with an email.", true);
+    }
 
     const mismatched = chosen.filter((c) => !templateFits(t, c));
     state.manualValues = {};
@@ -566,8 +617,8 @@
       show(msg);
     } else show(msg, false);
     show($("#drafts-section"));
-    $("#drafts-section").scrollIntoView({ behavior: "smooth" });
-  });
+    if (scroll) $("#drafts-section").scrollIntoView({ behavior: "smooth" });
+  }
 
   // Fields like {day_option_1} that can't be auto-filled: one box applies to every draft.
   function renderManualFields() {
@@ -646,7 +697,7 @@
             : el("button", { class: "btn ghost small", onclick: () => copyRichEmail(d).then(() => toast("Email copied with clickable links – paste it into Gmail with Ctrl+V.")).catch(() => copyDraft(d)) }, "Copy email"),
           d.image && !wa ? el("button", { class: "btn ghost small", onclick: () => copyImage(d.image) }, "Copy image") : null,
           el("button", { class: "btn ghost small", onclick: () => { state.drafts.splice(i, 1); renderDrafts(); } }, "Remove"),
-          el("button", { class: "btn primary small" + (wa ? " wa" : ""), onclick: () => openDraft(d) }, d.opened ? "Opened ✓ · open again" : wa ? "Open in WhatsApp ↗" : "Send ↗ (open in Gmail)"),
+          el("button", { class: "btn primary small" + (wa ? " wa" : ""), onclick: () => openDraft(d) }, d.sent ? "Sent ✓" : d.opened ? "Opened ✓ · open again" : wa ? "Open in WhatsApp ↗" : "Send ↗ (open in Gmail)"),
         ),
       );
       box.append(card);
@@ -735,18 +786,14 @@
     $("#open-selected").disabled = !n;
     show($("#open-all"), !isWA());
     show($(".paste-toggle"), !isWA());
+    show($("#send-all-email"), !isWA());
+    show($("#wa-loop"), isWA());
+    const left = state.drafts.filter((d) => d.pick && !d.opened).length;
+    $("#send-all-email").textContent = scriptUrl() ? `Send all now via Gmail (${left})` : "Send all at once (set up free)";
   }
 
   function openMany(list) {
-    if (isWA()) {
-      // WhatsApp Web can only run in one tab, so messages go one at a time in the same tab
-      const next = list.find((d) => !d.opened);
-      if (!next) return toast("All selected messages have been opened.");
-      const r = openDraft(next);
-      if (r === "blocked") toast("Chrome blocked the WhatsApp tab – allow pop-ups for this site and click again.", true);
-      else if (r === "ok") toast(`Opened ${next.contact.facility} in WhatsApp Web – press Enter there to send, then come back for the next one.`);
-      return;
-    }
+    if (isWA()) return waNext(); // WhatsApp Web runs in one tab, so messages go one after another
     const pending = list.filter((d) => !d.opened);
     if (!pending.length) return toast("Those emails have all been opened already.");
     if (pasteMode() && pending.length > 1)
@@ -765,6 +812,77 @@
   }
 
   $("#open-all").addEventListener("click", () => openMany(state.drafts));
+
+  // ---- One-click email: send through the user's own Gmail via a free Google Apps Script web app
+  const scriptUrl = () => (state.settings.gmail_script_url || "").trim();
+  async function sendViaScript(d) {
+    const res = await fetch(scriptUrl(), {
+      method: "POST", // text/plain body keeps it a "simple" request (no CORS preflight)
+      body: JSON.stringify({
+        secret: (state.settings.gmail_script_secret || "").trim(),
+        to: d.to, subject: d.subject, body: d.body, html: toHtml(d.body, d.image),
+        name: state.settings.sender_name || "Joseph",
+      }),
+    });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || "send failed");
+    return j;
+  }
+  $("#copy-script").addEventListener("click", async () => {
+    try {
+      const code = await (await fetch("gmail-sender.gs", { cache: "no-store" })).text();
+      await navigator.clipboard.writeText(code);
+      toast("Script copied – paste it into the Apps Script editor.");
+    } catch (err) { toast("Couldn't copy: " + (err.message || err), true); }
+  });
+  $("#send-all-email").addEventListener("click", async () => {
+    if (!scriptUrl()) { show($("#script-help")); return toast("Set up one-click sending first (free) – see the steps below the buttons.", true); }
+    const list = state.drafts.filter((d) => d.pick && !d.opened);
+    if (!list.length) return toast("Nothing selected to send.");
+    const bad = list.map(draftProblems).filter(Boolean);
+    if (bad.length) return toast(bad[0], true);
+    if (!confirm(`Send ${list.length} email${list.length === 1 ? "" : "s"} now from your Gmail? They go out immediately.`)) return;
+    const btn = $("#send-all-email"); btn.disabled = true;
+    let sent = 0, remaining = null;
+    for (const d of list) {
+      btn.textContent = `Sending ${sent + 1} of ${list.length}…`;
+      try {
+        const j = await sendViaScript(d);
+        remaining = j.remaining;
+        d.opened = true; d.sent = true; sent++;
+        await logSend(d);
+        renderDrafts();
+      } catch (err) {
+        toast(`Stopped after ${sent} sent: ${err.message || err}`, true);
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 1200)); // gentle pace, kinder to spam filters
+    }
+    btn.disabled = false;
+    updateOpenSelected();
+    if (sent === list.length) toast(`Sent ${sent} email${sent === 1 ? "" : "s"} ✓${remaining != null ? ` · ${remaining} left today` : ""}`);
+  });
+
+  // ---- WhatsApp: open the next message automatically when you come back to this tab, or press N
+  let lastWaOpen = 0;
+  function waNext() {
+    if (!isWA()) return;
+    const next = state.drafts.find((d) => d.pick && !d.opened);
+    if (!next) return toast("All selected WhatsApp messages have been opened ✓");
+    if (openDraft(next) === "ok") {
+      lastWaOpen = Date.now();
+      const left = state.drafts.filter((d) => d.pick && !d.opened).length;
+      toast(`Opened ${next.contact.facility} in WhatsApp – press Enter there, then come back here${left ? ` (${left} left)` : ""}.`);
+    }
+  }
+  window.addEventListener("focus", () => {
+    if (isWA() && $("#wa-auto-next").checked && lastWaOpen && Date.now() - lastWaOpen > 2500) setTimeout(waNext, 400);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/input|textarea|select/i.test(document.activeElement?.tagName || "")) return;
+    if (isWA() && state.drafts.length) { e.preventDefault(); waNext(); }
+  });
   $("#open-selected").addEventListener("click", () => openMany(state.drafts.filter((d) => d.pick)));
   $("#pick-all").addEventListener("click", () => { const all = state.drafts.some((d) => !d.pick); state.drafts.forEach((d) => (d.pick = all)); renderDrafts(); });
 
@@ -1069,7 +1187,7 @@
   }
 
   // ================================================================ SETTINGS
-  const SETTING_KEYS = ["sender_name", "sender_title", "direct_line", "gmail_account", "portfolio_url"];
+  const SETTING_KEYS = ["sender_name", "sender_title", "direct_line", "gmail_account", "portfolio_url", "gmail_script_url", "gmail_script_secret"];
   function renderSettings() {
     for (const k of SETTING_KEYS) $("#s-" + k).value = state.settings[k] || "";
     $("#sig-preview").textContent = signature();
@@ -1078,6 +1196,16 @@
     state.settings[k] = $("#s-" + k).value;
     $("#sig-preview").textContent = signature();
   }));
+  $("#test-script").addEventListener("click", async () => {
+    const url = $("#s-gmail_script_url").value.trim();
+    if (!url) return toast("Paste your Apps Script web app URL first.", true);
+    try {
+      const r = await fetch(url + (url.includes("?") ? "&" : "?") + "secret=" + encodeURIComponent($("#s-gmail_script_secret").value.trim()));
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "unknown error");
+      toast(`Connected ✓ – Gmail can send ${j.remaining} more emails today.`);
+    } catch (err) { toast("Couldn't reach the script: " + (err.message || err), true); }
+  });
   $("#settings-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const rows = SETTING_KEYS.map((k) => ({ key: k, value: $("#s-" + k).value.trim() }));

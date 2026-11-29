@@ -69,6 +69,7 @@
         </div>
         <div class="compose-grid">
           <aside class="panel">
+            <label class="auto-toggle"><input type="checkbox" id="auto-mode" checked /> <span><strong>Auto mode</strong> – picking a template selects everyone who fits and prepares the messages for you</span></label>
             <h2>1. Pick a template</h2>
             <p class="muted small">Click a template – step 2 then shows only the facilities it's written for.</p>
             <div id="template-list" class="template-list"></div>
@@ -101,6 +102,14 @@
                 <option value="new">✚ New website (Gmail/Yahoo…)</option>
               </select>
             </div>
+            <div class="filters">
+              <select id="r-due" title="Who to include">
+                <option value="">Anyone</option>
+                <option value="never">Never contacted</option>
+                <option value="followup">Due for follow-up (5+ days, no reply)</option>
+              </select>
+              <label class="check"><input type="checkbox" id="r-skip-sent" checked /> Skip anyone who already got this template</label>
+            </div>
             <div class="filters small">
               <label class="check"><input type="checkbox" id="r-match" checked /> Only facilities this template is written for</label>
               <span class="spacer"></span>
@@ -126,9 +135,24 @@
               <label class="check paste-toggle" title="Off (recommended): each Gmail tab opens with To, Subject and the whole email filled in – you just press Send. On: the word 'Portfolio' becomes a clickable link, but you paste each email with Ctrl+V and can only open one at a time."><input type="checkbox" id="paste-mode" /> Clickable "Portfolio" word (paste with Ctrl+V)</label>
               <button id="pick-all" class="btn ghost small" type="button">Select / unselect all</button>
               <button id="open-selected" class="btn">Open selected</button>
-              <button id="open-all" class="btn primary">Open all in Gmail</button>
+              <button id="open-all" class="btn">Open all in Gmail</button>
+              <button id="send-all-email" class="btn primary" type="button">Send all at once</button>
             </div>
           </div>
+          <div id="wa-loop" class="wa-loop hidden">
+            <strong>Fast WhatsApp loop:</strong> click <em>Open next in WhatsApp</em>, press <kbd>Enter</kbd> in WhatsApp to send, then come back to this tab – the next message opens by itself. You can also press <kbd>N</kbd> here.
+            <label class="check"><input type="checkbox" id="wa-auto-next" checked /> Open the next message automatically when I come back</label>
+          </div>
+          <details id="script-help" class="script-help">
+            <summary>Send every email in one click (free, 5-minute setup)</summary>
+            <ol>
+              <li>Open <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> while signed in to the Gmail you send from, and click <strong>New project</strong>.</li>
+              <li>Delete what's there, click <button id="copy-script" type="button" class="btn ghost small">Copy the script</button> and paste it in. Change <code>CHANGE-ME</code> to a secret word of your own and click <strong>Save</strong>.</li>
+              <li>Click <strong>Deploy → New deployment → Web app</strong>. Set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>, then <strong>Deploy</strong> and allow the permissions.</li>
+              <li>Copy the web app URL. In <strong>Settings</strong> here, paste it and your secret word, click <strong>Test connection</strong>, then <strong>Save</strong>.</li>
+            </ol>
+            <p class="muted small">Emails go out from your own Gmail with "Portfolio" as a clickable word. A free Gmail account can send about 100 emails a day this way (Google Workspace: 1,500).</p>
+          </details>
           <div id="manual-fields" class="manual-fields hidden"></div>
           <p id="drafts-msg" class="notice hidden"></p>
           <p id="image-tip" class="notice hidden"></p>
@@ -253,6 +277,11 @@
           <p class="muted small">Your Vercel website address. Every template links to it through {portfolio_url}.</p>
           <label>Gmail account to send from <input id="s-gmail_account" type="email" placeholder="jose.githaiga.njoroge@gmail.com" /></label>
           <p class="muted small">If you're signed in to several Google accounts, this makes Gmail open the compose window in the right one.</p>
+          <h3>One-click email sending (optional, free)</h3>
+          <label>Gmail sender script URL <input id="s-gmail_script_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" /></label>
+          <label>Secret word <input id="s-gmail_script_secret" placeholder="the word you put in the script" /></label>
+          <button id="test-script" type="button" class="btn ghost small">Test connection</button>
+          <p class="muted small">Set up in Compose → step 4 → "Send every email in one click". Leave empty to keep opening Gmail tabs.</p>
           <h3>Signature preview</h3>
           <pre id="sig-preview" class="sig"></pre>
           <button type="submit" class="btn primary">Save settings</button>
