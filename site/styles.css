@@ -158,7 +158,7 @@ body.has-pointer .cursor-glow { opacity: 1; }
 .p-bar span { margin-left: 8px; font: 11px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff; padding: 2px 10px; border-radius: 6px; flex: 1; }
 .p-shot { height: 230px; overflow: hidden; position: relative; }
 .p-shot img { width: 100%; height: auto; transform: translateY(0); transition: transform .9s var(--ease); }
-.p-card:hover .p-shot img { transform: translateY(var(--shift, 0px)); transition: transform var(--dur, 6s) linear .15s; }
+.p-card:hover .p-shot img, .p-card.play .p-shot img { transform: translateY(var(--shift, 0px)); transition: transform var(--dur, 6s) linear .15s; }
 .p-meta { display: flex; justify-content: space-between; align-items: center; padding: 14px 8px 6px; gap: 10px; }
 .p-kind { color: var(--green); font-size: 11.5px; }
 .p-meta h3 { font-size: 19px; font-weight: 800; margin-top: 3px; }
@@ -329,4 +329,27 @@ body.has-pointer .cursor-glow { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal, .split .w > span { opacity: 1 !important; transform: none !important; }
+}
+
+/* ---------- mobile overflow fixes ---------- */
+.projects, .svc-grid, .whyj-grid, .contact-grid, .steps, .review-grid { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+.projects > *, .svc-grid > *, .whyj-grid > *, .contact-grid > *, .steps > *, .c-form > *, .foot-top > * { min-width: 0; }
+.p-meta > div { min-width: 0; }
+.p-meta h3 { overflow-wrap: anywhere; }
+@media (min-width: 901px) { .projects { --cols: 6; } .svc-grid { --cols: 3; } .steps { --cols: 4; } .contact-grid { grid-template-columns: 380px minmax(0, 1fr); } .whyj-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); } .review-grid { --cols: 2; } }
+@media (max-width: 900px) { .projects, .svc-grid, .whyj-grid, .steps { --cols: 2; } .contact-grid, .review-grid { --cols: 1; } }
+@media (max-width: 600px) {
+  .projects, .svc-grid, .whyj-grid, .steps, .c-form { --cols: 1; grid-template-columns: minmax(0, 1fr); }
+  .wrap { width: calc(100vw - 32px); }
+  .p-card { padding: 8px; border-radius: 18px; }
+  .p-card.feature .p-shot, .p-card.wide .p-shot, .p-shot { height: 210px; }
+  .p-meta { padding: 12px 6px 4px; }
+  .p-meta h3 { font-size: 18px; }
+  .p-go { width: 36px; height: 36px; }
+  .nav { width: calc(100vw - 24px); top: 10px; }
+  .nav-section { display: none; }
+  .nav-pill { padding-left: 12px; gap: 8px; }
+  .sec-head h2 { font-size: 30px; }
+  .dark-band { padding: 90px 0 70px; }
+  .wa-float { right: 14px; bottom: 14px; padding: 12px; }
 }

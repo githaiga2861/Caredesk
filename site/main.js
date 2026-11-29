@@ -130,6 +130,14 @@
     card.addEventListener("mouseleave", () => { card.style.transform = ""; });
   });
 
+  // ---------- phones can't hover: scroll each screenshot while its card is on screen
+  if (!finePointer && "IntersectionObserver" in window && !reduce) {
+    const hint = $(".work-hint");
+    if (hint) hint.textContent = "Each project scrolls through the live site as you reach it ↓";
+    const po = new IntersectionObserver((es) => es.forEach((en) => en.target.classList.toggle("play", en.isIntersecting)), { threshold: 0.6 });
+    $$(".p-card").forEach((c) => po.observe(c));
+  }
+
   // ---------- spotlight cards follow the cursor
   $$(".spotlight").forEach((el) => el.addEventListener("pointermove", (e) => {
     const r = el.getBoundingClientRect();
