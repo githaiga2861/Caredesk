@@ -26,7 +26,28 @@
 <link rel="preload" as="image" href="img/harmony-cover.webp">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="intro-on">
+<div class="intro" id="intro" aria-hidden="true">
+  <canvas class="intro-dots" id="intro-dots"></canvas>
+  <div class="intro-scene is-words" id="intro-words">
+    <p class="intro-small">I build</p>
+    <p class="intro-big"><span id="intro-word">websites</span><span class="intro-dot"></span></p>
+    <p class="intro-sub" id="intro-sub">Premium web design</p>
+  </div>
+  <div class="intro-scene is-years" id="intro-years">
+    <p class="intro-years-n">4<span class="intro-dot"></span></p>
+    <p class="intro-years-l">years of design</p>
+  </div>
+  <div class="intro-scene is-count" id="intro-count">
+    <p class="intro-num"><span id="intro-num">0</span></p>
+    <p class="intro-sub">projects</p>
+  </div>
+  <div class="intro-scene is-hello" id="intro-hello">
+    <p class="intro-hi">Hi, I'm<br>Joseph<span class="intro-dot"></span></p>
+    <p class="intro-sub">8 projects. The next one is yours.</p>
+  </div>
+  <button class="intro-skip" id="intro-skip" type="button">Skip intro →</button>
+</div>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
 
@@ -67,7 +88,7 @@
       <span class="h-card-label">Live client work</span>
     </div>
     <div class="h-card dark" data-depth="30">
-      <span class="big"><span data-count="7">7</span>+</span>
+      <span class="big"><span data-count="8">8</span></span>
       <span class="small">Live sites &amp; systems built for care teams</span>
     </div>
   </div>
@@ -301,6 +322,7 @@
   <span class="wa-ico lg"></span><span class="wa-float-txt">Chat on WhatsApp</span>
 </a>
 
+<script src="intro.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

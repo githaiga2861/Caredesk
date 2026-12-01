@@ -353,3 +353,47 @@ body.has-pointer .cursor-glow { opacity: 1; }
   .dark-band { padding: 90px 0 70px; }
   .wa-float { right: 14px; bottom: 14px; padding: 12px; }
 }
+
+/* ================= Intro (plays on every load) ================= */
+body.intro-on { overflow: hidden; }
+.intro {
+  position: fixed; inset: 0; z-index: 9999; background: var(--olive); color: var(--bg);
+  display: grid; place-items: center; overflow: hidden;
+  clip-path: inset(0 0 0 0); transition: clip-path .9s cubic-bezier(.77,0,.18,1), background .6s ease;
+}
+.intro.light { background: var(--bg); color: var(--ink); }
+.intro.done { clip-path: inset(0 0 100% 0); pointer-events: none; }
+.intro-dots { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-scene {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 8vw; opacity: 0; transform: translateY(24px); transition: opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1);
+  pointer-events: none;
+}
+.intro-scene.show { opacity: 1; transform: none; }
+.intro-scene.is-count, .intro-scene.is-hello { align-items: center; text-align: center; }
+.intro-small { font: 600 clamp(14px, 1.6vw, 18px)/1 Nunito, system-ui, sans-serif; margin: 0 0 6px; opacity: .85; }
+.intro-big { font: 800 clamp(56px, 13vw, 180px)/.95 Nunito, system-ui, sans-serif; letter-spacing: -.04em; margin: 0; display: flex; align-items: flex-end; }
+.intro-big #intro-word { display: inline-block; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s ease, filter .25s; }
+.intro-big #intro-word.out { transform: translateY(-30%); opacity: 0; filter: blur(6px); }
+.intro-big #intro-word.in { transform: translateY(30%); opacity: 0; filter: blur(6px); transition: none; }
+.intro-sub { font: 400 clamp(13px, 1.4vw, 17px)/1.4 "Space Mono", monospace; margin: 14px 0 0; opacity: .7; }
+.intro-dot {
+  display: inline-block; width: .17em; height: .17em; border-radius: 50%; background: var(--green);
+  margin: 0 0 .13em .05em; box-shadow: 0 0 .25em rgba(79,174,45,.8); animation: introPulse 1.2s ease-in-out infinite;
+}
+@keyframes introPulse { 50% { transform: scale(1.25); box-shadow: 0 0 .5em rgba(79,174,45,.9); } }
+.intro-num {
+  font: 800 clamp(90px, 22vw, 260px)/1 Nunito, system-ui, sans-serif; letter-spacing: -.05em; margin: 0;
+  background: var(--olive); padding: .02em .2em .06em; border-radius: 24px; color: var(--bg);
+}
+.intro-num + .intro-sub { background: var(--olive); padding: 4px 12px; border-radius: 8px; opacity: 1; color: var(--bg); }
+.intro-hi { font: 800 clamp(54px, 11vw, 150px)/.98 Nunito, system-ui, sans-serif; letter-spacing: -.04em; margin: 0; }
+.intro-skip {
+  position: absolute; right: 22px; bottom: 22px; z-index: 2; border: 1px solid currentColor; background: transparent;
+  color: inherit; font: 600 13px Nunito, sans-serif; padding: 9px 16px; border-radius: 999px; cursor: pointer; opacity: .65;
+}
+.intro-skip:hover { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } body.intro-on { overflow: auto; } }
+.intro-scene.is-years { align-items: center; text-align: center; }
+.intro-years-n { font: 800 clamp(160px, 34vw, 380px)/.85 Nunito, system-ui, sans-serif; letter-spacing: -.06em; margin: 0; color: var(--ink); display: flex; align-items: flex-end; }
+.intro-years-l { font: 700 clamp(22px, 3.4vw, 40px)/1 Nunito, system-ui, sans-serif; margin: 10px 0 0; color: var(--ink); }
